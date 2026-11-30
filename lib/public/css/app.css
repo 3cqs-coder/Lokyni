@@ -2007,13 +2007,13 @@ details.settings-filtered { display: none; }
 }
 /* Connector/automation row actions (Test, Sync, Run now, Pause/Resume) — themed like the other small
    maintenance buttons so they don't fall back to native browser chrome beside the themed Remove button. */
-.connector-test, .connector-sync {
+.connector-test, .connector-sync, .connector-cancel {
   font-size: 11px; font-family: var(--font-mono);
   border: 1px solid var(--border); background: none; color: var(--text-mid);
   border-radius: 5px; padding: 5px 10px; cursor: pointer;
 }
-.connector-test:hover, .connector-sync:hover { border-color: var(--accent); color: var(--accent); }
-.connector-test:disabled, .connector-sync:disabled { opacity: 0.6; cursor: default; }
+.connector-test:hover, .connector-sync:hover, .connector-cancel:hover { border-color: var(--accent); color: var(--accent); }
+.connector-test:disabled, .connector-sync:disabled, .connector-cancel:disabled { opacity: 0.6; cursor: default; }
 
 .connector-help { flex-basis: 100%; margin: 2px 0 0; line-height: 1.4; }
 .connector-help code { font-size: 12px; padding: 1px 4px; background: var(--bg-elev); border-radius: 3px; }
@@ -2582,6 +2582,7 @@ details.eval-qrow[open] > summary::before { content: '▾'; }
 .proposal-reject:hover { border-color: var(--warn-text); color: var(--warn-text); }
 
 .connector-schedule-row { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+.connector-next { font-size: 11px; color: var(--text-dim); opacity: 0.85; white-space: nowrap; }
 .connector-schedule-row select {
   font-size: 11px; padding: 2px 4px; background: var(--bg); color: var(--text-mid);
   border: 1px solid var(--border); border-radius: 4px;

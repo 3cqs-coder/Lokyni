@@ -1217,14 +1217,14 @@ By default the picker can browse your home directory and mounted volumes only. S
 
 Settings → Connectors can pull from four read-only sources without an external tool:
 
-- WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and uses WebDAV `sync-collection` when the server supports it. Otherwise it falls back to a full listing and retries the sync token later. HTTPS is required except for a loopback test server.
-- CalDAV calendar. Lokyni reads events and turns each one into a local text document. It uses a CalDAV sync token when available and falls back to a calendar query. Nothing is written back to the calendar.
-- IMAP mailbox. Lokyni reads messages with UID commands, reuses unchanged messages, and checks only UIDs newer than the last successful one. It does a full check weekly to reconcile and drops messages marked deleted. Enter one or more mailbox names separated by commas. Use **List** to browse names and choose how many recent messages to keep per mailbox. It never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
+- WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and uses WebDAV `sync-collection` when the server supports it. Otherwise it falls back to a full listing and retries the sync token later. HTTPS is required except for a loopback test server. Authentication can be Basic, Digest, or a bearer token.
+- CalDAV calendar. Lokyni reads events and turns each one into a local text document. It uses a CalDAV sync token when available and falls back to a calendar query. Nothing is written back to the calendar. Authentication can be Basic, Digest, or a bearer token.
+- IMAP mailbox. Lokyni reads messages with UID commands, reuses unchanged messages, and checks only UIDs newer than the last successful one. It does a full check weekly to reconcile and drops messages marked deleted. Enter one or more mailbox names separated by commas. Use **List** to browse names and choose how many recent messages to keep per mailbox. It never marks, moves, deletes, or sends mail. Use an app password, an OAuth access token, implicit TLS (usually port 993), or STARTTLS (usually port 143).
 - Local Maildir. Lokyni reads `cur/` and `new/` from a Maildir on this machine, including nested folders, and skips `tmp/` and symlinks.
 
 Select a connector and choose Test before the first sync. Use **Edit** to change its name, address, mailboxes, or stored password; leaving the password blank keeps the existing one. Sync replaces only Lokyni's own copies under the workspace's connector folder; the source folder or server is never changed. A sync that returns fewer documents than before is treated as degraded only when it also had read errors, so a transient outage keeps the previous set. If a sync would remove most of a non-trivial document set, Lokyni stops and asks before applying it. Each connection has a document cap and a total-size cap.
 
-Each connector can also sync automatically every 15 minutes to every 7 days. A failed automatic sync retries with a bounded backoff; three consecutive failures post one inbox notice. If a sync needs the large-removal confirmation, automatic sync turns itself off and leaves the decision to you.
+Each connector can also sync automatically every 15 minutes to every 7 days. The row shows when the next automatic sync is due. A failed automatic sync retries with a bounded backoff; three consecutive failures post one inbox notice. If a sync needs the large-removal confirmation, automatic sync turns itself off and leaves the decision to you. While a sync runs, **Cancel** stops it and keeps the documents from the previous successful sync.
 
 For a self-signed server, pin its SHA-256 certificate fingerprint or paste its CA certificate into the connector form. Lokyni never offers a blanket "ignore certificate errors" switch. The fingerprint or CA is stored locally with the connector.
 
@@ -2039,12 +2039,13 @@ These `/api/documents` routes are the in-app control plane (same-origin, session
 
 These control-plane routes back Settings → Connectors and the document panel. They use the same session authentication as the rest of `/api`, not an API key.
 
-- **`GET /api/connectors`** — list connectors, the available types, and the shared schedule options. Passwords and tokens are never returned; the response only reports whether one is set.
+- **`GET /api/connectors`** — list connectors, the available types, the shared schedule options, and the shared authentication modes. Passwords and tokens are never returned; the response only reports whether one is set.
 - **`POST /api/connectors`** — body `{ type, name, config }`. Native types are `webdav`, `caldav`, `imap`, and `maildir`; MCP types are `filesystem` and `github`.
-- **`PATCH /api/connectors/:id`** — update the name or config. A blank password keeps the stored one; `clearPassword: true` removes it. `schedule: { enabled, intervalMinutes }` changes automatic sync. WebDAV, CalDAV, and IMAP accept `tlsFingerprint` or `tlsCa` for a self-signed server.
+- **`PATCH /api/connectors/:id`** — update the name or config. A blank password or access token keeps the stored one; `clearPassword: true` or `clearAccessToken: true` removes it. `schedule: { enabled, intervalMinutes }` changes automatic sync. WebDAV and CalDAV accept `authType` (`basic`, `digest`, or `bearer`); IMAP accepts `authType` (`password` or `oauth`) and `starttls`. WebDAV, CalDAV, and IMAP accept `tlsFingerprint` or `tlsCa` for a self-signed server.
 - **`POST /api/connectors/mailboxes`** — body `{ config }`. List mailbox names for an IMAP configuration before saving it.
 - **`POST /api/connectors/:id/test`** — connect and verify the configuration without syncing.
 - **`POST /api/connectors/:id/sync`** — pull, replace the local copies atomically, and re-index. Read-only against the source. A sync that would remove most of a large set returns `massDelete: true`; repeat with `{ allowMassDelete: true }` only after confirming.
+- **`POST /api/connectors/:id/cancel`** — stop a running or queued sync. The previous copies stay in place.
 - **`DELETE /api/connectors/:id`** — remove the connector. Add `?deleteDocs=true` to remove Lokyni's ingested copies too; the source is never changed.
 - **`GET /api/workflows/proposals`** — list prepared changes. **`POST /api/workflows/proposals/scan`** prepares metadata suggestions. **`POST /api/workflows/proposals/:id/approve`** and **`/reject`** decide one. Approval applies the change; no route applies a proposal automatically.
 

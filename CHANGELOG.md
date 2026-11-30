@@ -20,6 +20,9 @@
 - Added per-connector TLS trust by certificate fingerprint or custom CA; there is no
   blanket insecure mode.
 - Added multiple IMAP mailboxes per connector and deletion-flag reconciliation.
+- Added WebDAV/CalDAV Basic, Digest, and bearer-token authentication, plus IMAP OAuth
+  access tokens and STARTTLS.
+- Added sync cancellation and next-run visibility in the connector controls.
 - Added a metadata filter builder to the document panel.
 - Added a live connector validation command and a release checklist.
 - Added user-guide and API documentation for the new surfaces.
