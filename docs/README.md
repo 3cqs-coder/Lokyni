@@ -1228,7 +1228,7 @@ Each connector can also sync automatically every 15 minutes to every 7 days. The
 
 For a self-signed server, pin its SHA-256 certificate fingerprint or paste its CA certificate into the connector form. Lokyni never offers a blanket "ignore certificate errors" switch. The fingerprint or CA is stored locally with the connector.
 
-For a live check against a real source, set the matching `LOKYNI_WEBDAV_*`, `LOKYNI_CALDAV_*`, `LOKYNI_IMAP_*`, or `LOKYNI_MAILDIR_PATH` values and run `npm run test:connectors:live`. It pulls into a temporary workspace and prints only counts and errors.
+For a live check against a real source, set the matching `LOKYNI_WEBDAV_*`, `LOKYNI_CALDAV_*`, `LOKYNI_IMAP_*`, or `LOKYNI_MAILDIR_PATH` values and run `npm run test:connectors:live`. It pulls into a temporary workspace and prints only counts and errors. `npm run test:connectors:synthetic` runs the same harness against local loopback WebDAV, CalDAV, and IMAP servers, so the protocol path can be checked with no credentials or external network.
 
 WebDAV and CalDAV credentials and the IMAP password are sealed at rest with the same local key as other provider credentials. The browser only learns whether a password is set, never the value.
 
@@ -2891,6 +2891,12 @@ itself — every case is well-formed and every expected document is present — 
 
 ```
 npm run test:unit
+```
+
+For the release-only checks that need no credentials — backup to a fresh workspace, export/import portability, and the real live-connector harness against synthetic loopback servers — run:
+
+```
+npm run test:release
 ```
 
 The offline suite also includes a deterministic retrieval regression. It builds a small synthetic

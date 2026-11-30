@@ -2047,6 +2047,9 @@ details.settings-filtered { display: none; }
 .connector-test:hover, .connector-sync:hover, .connector-cancel:hover { border-color: var(--accent); color: var(--accent); }
 .connector-test:disabled, .connector-sync:disabled, .connector-cancel:disabled { opacity: 0.6; cursor: default; }
 
+.connector-advanced { flex-basis: 100%; margin: 2px 0 0; }
+.connector-advanced > summary { cursor: pointer; font-size: 11px; color: var(--text-dim); }
+.connector-advanced > summary:hover { color: var(--accent); }
 .connector-help { flex-basis: 100%; margin: 2px 0 0; line-height: 1.4; }
 .connector-help code { font-size: 12px; padding: 1px 4px; background: var(--bg-elev); border-radius: 3px; }
 

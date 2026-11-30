@@ -26,6 +26,8 @@
     "e2e:safari": "node lib/test/e2e/safari.js",
     "e2e:safari:probe": "node lib/test/e2e/safari.js --probe",
     "test:connectors:live": "node lib/test/live/connectors.js",
+    "test:connectors:synthetic": "node lib/test/live/synthetic.js",
+    "test:release": "node lib/test/release/check.js",
     "bench:consolidation": "node lib/test/bench/consolidation.js",
     "tauri": "tauri",
     "tauri:prepare": "node src-tauri/prepare-sidecar.js",
