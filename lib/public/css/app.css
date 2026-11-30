@@ -206,10 +206,10 @@
    can be hard to see on the dark theme. */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Text fields recolor their border on focus but suppress the global outline (their id/class selectors
-   outrank the rule above), leaving only a subtle 1px border change — a weaker cue than the 2px ring every
-   other control gets. Add the ring back on KEYBOARD focus via box-shadow, which does not affect layout so no
-   field shifts, for one consistent, clearly visible focus indicator across the app (WCAG 2.4.7). */
+/* Text fields recolor their border on focus and their id/class selectors can outrank the global
+   rule, so give them the SAME 2px outer ring on keyboard focus. An outer outline with a small offset
+   reads as a deliberate focus ring; an inset box-shadow looked like a second blue border inside the
+   field. outline-offset keeps a gap, and modern browsers follow border-radius. */
 #message-input:focus-visible,
 .settings-box input:not([type="checkbox"]):focus-visible,
 .settings-box select:focus-visible,
@@ -220,7 +220,9 @@
 #doc-panel input:not([type="checkbox"]):not([type="file"]):focus-visible,
 #doc-panel textarea:focus-visible,
 #date-from:focus-visible, #date-to:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 /* Theme the scrollbars in Firefox too (WebKit is themed per-element below). */
@@ -517,10 +519,15 @@ body {
   background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
   padding: 0 6px; transition: border-color var(--dur) var(--ease);
 }
-.doc-search:focus-within { border-color: var(--accent); }
+.doc-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* One ring around the search pill, not a second box around the inner input. */
+#doc-panel .doc-search input:not([type="checkbox"]):not([type="file"]):focus-visible { outline: none; box-shadow: none; }
 .doc-search-ico { display: inline-flex; align-items: center; color: var(--text-dim); flex-shrink: 0; font-size: 12px; }
+/* Safari/WebKit paints a native search field (white fill, its own blue focus ring) even inside a styled
+   wrapper, which reads as a second blue box. Strip the native appearance so one wrapper ring is all. */
+input[type="search"] { -webkit-appearance: none; appearance: none; }
 #doc-search-input {
-  flex: 1; min-width: 0; background: none; border: none; outline: none;
+  flex: 1; min-width: 0; background: transparent; border: none; border-radius: 0; outline: none;
   color: var(--text); font-family: var(--font-mono); font-size: 11px; padding: 5px 0;
 }
 #doc-search-input::placeholder { color: var(--text-dim); }
@@ -740,7 +747,7 @@ body {
 /* Keyboard focus: the 2px accent ring (painted first, so it reads on top) PLUS the same lift, so the composer
    both shows the required ring and stays elevated. Its own rule (after the shared :focus-visible block) wins for
    this field without adding the elevation to every other field. */
-#message-input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--edge-highlight), var(--shadow-md); }
+#message-input:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: var(--edge-highlight), var(--shadow-md); }
 #message-input::placeholder { color: var(--text-dim); }
 #message-input:disabled { opacity: 0.5; }
 #send-button {
@@ -799,7 +806,7 @@ body {
   padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--surface2); color: var(--text); font-size: 13px;
 }
-.prompt-modal .prompt-input:focus { outline: none; border-color: var(--accent); }
+.prompt-modal .prompt-input:focus:not(:focus-visible) { border-color: var(--accent); }
 .del-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .del-confirm-btns button { padding: 7px 16px; border-radius: 7px; border: 1px solid var(--border); cursor: pointer; font-size: 13px; }
 .del-btn-cancel { background: var(--surface2); color: var(--text); }
@@ -1040,7 +1047,7 @@ body {
   font-family: var(--font-sans); outline: none; min-width: 0;
   transition: border-color var(--dur) var(--ease);
 }
-.settings-row input:focus, .settings-row select:focus { border-color: var(--accent); }
+.settings-row input:focus:not(:focus-visible), .settings-row select:focus:not(:focus-visible) { border-color: var(--accent); }
 /* A checkbox is a boolean toggle, not a fill-the-row input: undo the text-input styling
    the rule above hands it (flex-grow, padding, surface background/border) and pin it to a
    consistent right-hand column with margin-left:auto. Without this each checkbox floats
@@ -1087,7 +1094,7 @@ body {
   color: var(--text); padding: 6px 10px; border-radius: 7px; font-size: 13px;
   font-family: var(--font-sans); outline: none;
 }
-.settings-search-row input:focus { border-color: var(--accent); }
+.settings-search-row input:focus:not(:focus-visible) { border-color: var(--accent); }
 #settings-filter-count { white-space: nowrap; }
 .settings-row.settings-filtered,
 .settings-section.settings-filtered,
@@ -1423,7 +1430,7 @@ details.settings-filtered { display: none; }
   flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--surface2); color: var(--text); font-size: 13px;
 }
-.help-search input:focus { outline: none; border-color: var(--accent); }
+.help-search input:focus:not(:focus-visible) { border-color: var(--accent); }
 .help-count { font-size: 12px; font-family: var(--font-mono); color: var(--text-dim); min-width: 62px; text-align: right; }
 .help-nav {
   border: 1px solid var(--border); background: none; color: var(--text-mid);
@@ -1544,6 +1551,26 @@ details.settings-filtered { display: none; }
    sitting on one line — a path input, Browse, a checkbox and Add won't fit at 360px. */
 .doc-sources .source-add { flex-wrap: wrap; }
 .doc-sources .source-add input[type="text"] { flex: 1 1 100%; }
+
+/* Workspace tools: one collapsed row by default; the nested sections stack inside it without their
+   own outer padding or 45% cap. The parent scrolls, so expanding it never resizes the document list. */
+.doc-workspace-body { gap: 0; padding-top: 4px; }
+.doc-workspace-body > .doc-sources {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+  max-height: none;
+  overflow: visible;
+}
+.doc-workspace-body > .doc-sources:first-child { border-top: 0; }
+.doc-workspace-body > .doc-sources > summary { padding: 3px 0; }
+
+/* Doc-panel text fields that are not covered by the settings skin: one normal control surface,
+   so Firefox/Safari cannot fall back to native field chrome and a second focus ring. */
+#source-new-path, #backup-passphrase, #restore-passphrase {
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; font: inherit;
+}
 
 /* ── Workspace persona ── */
 #persona-text {
@@ -1907,7 +1934,7 @@ details.settings-filtered { display: none; }
 .settings-box textarea { background: var(--surface2); color: var(--text); border: 1px solid var(--border);
   border-radius: 7px; padding: 6px 10px; font-family: var(--font-sans); font-size: 13px; width: 100%; box-sizing: border-box;
   resize: vertical; }   /* vertical only — dragging wider than the dialog is never useful and can overflow it */
-.settings-box textarea:focus { border-color: var(--accent); outline: none; }
+.settings-box textarea:focus:not(:focus-visible) { border-color: var(--accent); }
 /* Fixed-pixel widths on connector / SMTP / API-key / template inputs must never overflow the
    settings modal on a narrow phone. */
 .connector-fields input, .connector-fields select,
