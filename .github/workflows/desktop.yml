@@ -47,6 +47,8 @@ env:
   # This exact runtime is copied into the bundle, so it is pinned for reproducibility. Keep it
   # aligned with the version the app is tested against.
   NODE_VERSION: '24.11.1'
+  # CPU-only builds: skip onnxruntime-node's Linux CUDA download (not bundled; unused by the app).
+  ONNXRUNTIME_NODE_INSTALL: 'skip'
 
 jobs:
   # Unit suite on all three platforms. Gates every build.

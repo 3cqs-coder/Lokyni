@@ -19,9 +19,16 @@ WORKDIR /app
 # Skip Puppeteer's Chromium download: the runtime stage installs the distro Chromium instead, so the
 # browser is never baked twice or fetched at runtime.
 ENV PUPPETEER_SKIP_DOWNLOAD=1
+# onnxruntime-node's postinstall downloads the CUDA execution-provider binaries from NuGet on linux/x64.
+# This image is CPU-only (the app never selects a CUDA provider) and the CPU binaries ship inside the
+# package, so the download is pure build-time risk and wasted space. Skipping it makes the build
+# reproducible and network-light; the arm64 leg already has nothing to download.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 # No lockfile is committed (dependencies resolve from package.json ranges); install production deps.
+# The retry/timeout flags keep a transient registry blip from failing an otherwise healthy image build.
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm install --omit=dev --no-audit --no-fund \
+      --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
 # Drop the never-instantiated cloud-model TypeScript toolchain (a transitive dependency of the
 # LangChain community package). The app never constructs that integration, so removing it only trims
 # image size (~30 MB) with no behavior change. This is the same idea as the PRUNE list in

@@ -16,6 +16,8 @@ concurrency:
 env:
   NODE_VERSION: '24.11.1'
   PUPPETEER_SKIP_DOWNLOAD: '1'
+  # CPU-only build host: skip onnxruntime-node's Linux CUDA download (not bundled; unused).
+  ONNXRUNTIME_NODE_INSTALL: 'skip'
 
 jobs:
   installer:

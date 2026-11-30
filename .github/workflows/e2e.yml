@@ -18,6 +18,8 @@ permissions:
 
 env:
   NODE_VERSION: '24.11.1'
+  # CPU-only test hosts: skip onnxruntime-node's Linux CUDA download.
+  ONNXRUNTIME_NODE_INSTALL: 'skip'
 
 jobs:
   e2e:
