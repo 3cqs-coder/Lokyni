@@ -61,6 +61,12 @@ It runs entirely on your own hardware. Point it at folders you already keep docu
   - [Finding and Opening a Document](#finding-and-opening-a-document)
   - [Focusing on Specific Documents](#focusing-on-specific-documents)
   - [Full-Context Mode](#full-context-mode)
+  - [Document Metadata and Versions](#document-metadata-and-versions)
+  - [Saved Scopes](#saved-scopes)
+  - [Starter Templates](#starter-templates)
+  - [Sensitive Data Guard](#sensitive-data-guard)
+  - [Corpus Health](#corpus-health)
+  - [Answer Records](#answer-records)
   - [One-Off Attachments](#one-off-attachments)
   - [Meta-Conversational Turns](#meta-conversational-turns)
   - [Citations and Passage Highlighting](#citations-and-passage-highlighting)
@@ -1308,6 +1314,7 @@ can never wipe a key you can't see. Type a new value to replace it, or press
 - `passageSize` — the number of characters served per document passage. Defaults to `8000`. Larger documents automatically receive proportionally larger windows.
 - `minCosineScore` — the minimum vector similarity a query must reach to be considered in-scope. Defaults to `0.35`. Queries with no meaningful match are politely declined rather than answered with a guess. This is a fast first-pass filter on the embedding model's cosine score. Because each embedding model scores on its own scale, it is deliberately permissive and backed by a second, model-agnostic check — see [`rerankerDropBelow`](#cross-encoder-reranker-settings), which decides the final in-scope call on the cross-encoder score so the gate works the same whichever embedding model you run.
 - `rrfFaissWeight` / `rrfBm25Weight` / `rrfK` — the Reciprocal Rank Fusion weights that combine the vector (FAISS) and keyword (BM25) rankings, and the rank constant. Default to `0.3`, `0.7`, and `60` — a balance that favors keyword precision, which suits identifier-heavy corpora (code, IDs, part numbers). Raise `rrfFaissWeight` toward `rrfBm25Weight` for a prose corpus where questions are paraphrased and exact-term overlap is rare. Most users never need to touch these; they exist so retrieval can be tuned per corpus without editing code.
+- `redactSensitive` — hide email addresses, phone numbers, IBANs, payment-card numbers, and common secret-token shapes in retrieved text before the model reads it. On by default. The source file is not changed, and opening a citation shows the original. This is a safety layer, not a guarantee. Defaults to `true`.
 - `useContextualRetrieval` — before embedding each chunk, an LLM prepends a one-sentence note on where the chunk sits in the document, so the vector carries global context (a chunk saying "revenue grew 3%" becomes findable by "ACME Q3 revenue"). This measurably reduces failed retrievals on documents where a chunk alone is ambiguous. Defaults to `false`.
   - Off by default because it adds one LLM call per chunk at index time. The notes are cached in `vector_store/context-cache.json`, so it's a one-time cost per document.
   - Only the embedded text changes — citations and answers still come from the raw document.
@@ -1626,6 +1633,59 @@ In the document panel you can select one or more documents to restrict a questio
 
 When you've focused one or more documents, a **full text** toggle appears in the document panel's filter bar. With it on, the selected documents are fed to the model *whole* rather than as retrieved passages. This is best for short documents (an ID, a one-page form, a style guide), where the relevant detail is a single line that passage retrieval might rank too low to surface. Documents above a size cap fall back to normal passage retrieval so the context window can't overflow.
 
+### Document Metadata and Versions
+
+Lokyni suggests a small set of document fields while it indexes: title, type, date, amount, currency, organization, language, and tags. The suggestions are local and deterministic. They work from the file name and a bounded sample of the text, and they do not need a model. The field list is shared by the indexer, filters, the API, and the page, so a field cannot mean one thing in the UI and another in the backend.
+
+Click the pencil beside an indexed document to review or correct its metadata. Your edits are stored separately from the index, win over a suggestion, and survive re-indexing. If a value cannot be inferred, the field stays empty. It never hides the document from content search.
+
+Version awareness is deliberately conservative. Lokyni groups files only when their names carry an explicit revision marker such as `v2`, `rev 3`, `copy 2`, or `final`. It also requires at least two files to share that base name in the same folder. A 2024 return and a 2025 return are separate editions, not versions. A PDF and a DOCX with the same name are format variants, not versions. Exact duplicate content is reported separately and is never merged on its own.
+
+By default, a version group is represented by its latest revision. An older revision stays available, and selecting it in the document panel lets you ask about that exact file. Comparison questions can use more than one revision and label each one. Use the version menu beside a document to pin a revision as latest, archive it from default answers, or split it from its group. Select two or more documents and choose **Merge versions** to group them yourself.
+
+Versioning changes index metadata only. Lokyni never moves, renames, or deletes a source file.
+
+### Saved Scopes
+
+A scope is a named document set for a recurring subject, such as a project or a tax year. Select the documents you want, choose **Save selection**, and give the scope a name. The scope is stored in the workspace, so it survives a restart and is the same for the chat UI, the HTTP API, and MCP.
+
+Choose a scope in the document panel and every answer uses only that scope. An unknown or deleted scope is ignored rather than failing a question. Deleting a scope does not delete or change any document.
+
+Scopes can also carry metadata filters, such as type, date range, language, organization, tags, or amount. Filters are hard constraints and are validated against the shared schema before they reach retrieval.
+
+### Starter Templates
+
+A starter template suggests a persona and one filter-based scope for a common document set: tax records, contracts, research notes, or personal records. Open **Starter template** in the document panel, choose one, and apply it.
+
+Applying a template does not create, move, or delete any document. It keeps an existing persona, creates the scope only when one with that name does not exist, and records which template version was applied. Every part stays editable, and a filter-based scope matches documents by metadata rather than by folder.
+
+### Sensitive Data Guard
+
+Lokyni can hide common sensitive values before retrieved text reaches the model. The guard detects email addresses, international phone numbers, IBANs, payment-card numbers that pass a checksum, and common secret-token shapes. It runs locally, is bounded, and is on by default.
+
+A detected value is replaced with a neutral token such as `[hidden:email]`. The source file is never changed. Opening a citation shows the original document, which is the deliberate reveal path. The answer itself does not repeat the value.
+
+The guard is a safety layer, not a guarantee. Names, postal addresses, and free-form identifiers are not covered by these rules. Turn the guard off under Settings → Retrieval when you need exact values in an answer, and rely on the original document for verification.
+
+### Corpus Health
+
+Open **Corpus health** in the document panel for one read-only view of the workspace. **Check now** reports document counts, types, languages, version groups, and duplicate groups. It also lists actionable findings:
+
+- Files indexed by name only because no text could be extracted.
+- Documents with no metadata yet.
+- Older versions and exact duplicate content.
+- Files waiting on extraction or embedding.
+- Files skipped as too small or too large, or read only in part.
+- An index that has not been refreshed in a week.
+
+**Check sensitive data** scans a bounded sample of each document and reports counts by category. It never returns the matched values and never changes a document.
+
+### Answer Records
+
+Open an answer's **⋯ More** menu and choose **Export answer record (JSON)** to save a portable record of that turn. The record contains the question, the answer, the cited sources, content hashes, version labels, the model, and the retrieval settings that shaped the answer. It does not contain prompts, hidden reasoning, or API keys. Sensitive values are redacted again when the record is built.
+
+The record is created on demand and is never uploaded or stored by Lokyni.
+
 ### One-Off Attachments
 
 The paperclip button attaches a file to a single question without adding it to your library or index — a "quick question about this file I don't want to keep" flow. Lokyni extracts the file's text (including OCR for scans) in memory and answers from it, then discards it. Small files are read whole. For a large file, Lokyni retrieves the passages most relevant to your question, so a question about any part of a long document finds that part, not just the beginning. It tells you when it has used excerpts rather than the whole file.
@@ -1642,7 +1702,7 @@ Questions about the conversation itself are answered instantly from memory, with
 
 Every answer is traceable to its exact source, at three levels of detail.
 
-A single **Sources (N)** row below each answer identifies every document it used, and the answer's actions sit in one stable strip beneath it: rate the answer, read it aloud, check its sources, or open **⋯ More** for Copy, Download, and "Why this answer?". Each numbered source pill links to the built-in document viewer and jumps directly to the cited passage, which is highlighted in place — so you can verify any claim against the original text in one click. When the cited pages overlap, the label also reports how many are independent — for example, **Sources (5) · 2 independent**. Pages from one publisher and syndicated copies count once. It is a corroboration hint, not a truth score. A source can also carry a neutral credibility label: **preprint** marks a preprint server or preprint DOI, and **retracted** or **concern** marks retraction or expression-of-concern language found in the source text. These labels are local, advisory, and never remove or down-rank a source.
+A single **Sources (N)** row below each answer identifies every document it used, and the answer's actions sit in one stable strip beneath it. A short context line under the row names the document type, date, and version behind the answer, and each source tooltip repeats them. rate the answer, read it aloud, check its sources, or open **⋯ More** for Copy, Download, and "Why this answer?". Each numbered source pill links to the built-in document viewer and jumps directly to the cited passage, which is highlighted in place — so you can verify any claim against the original text in one click. When the cited pages overlap, the label also reports how many are independent — for example, **Sources (5) · 2 independent**. Pages from one publisher and syndicated copies count once. It is a corroboration hint, not a truth score. A source can also carry a neutral credibility label: **preprint** marks a preprint server or preprint DOI, and **retracted** or **concern** marks retraction or expression-of-concern language found in the source text. These labels are local, advisory, and never remove or down-rank a source.
 
 Hovering (or keyboard-focusing) any citation — a pill or a chip in the strip — shows a small preview card. The card names the source, shows where in the document the passage sits and how strongly it matched, and includes a snippet of the exact cited text. This lets you judge a source without leaving the conversation. On a touch device there is no hover, so tapping a citation opens the full source in the viewer instead.
 
@@ -1929,6 +1989,14 @@ Most responses are compressed when the client supports it. An unknown API path r
 - **`GET /api/documents`** — list all documents with their name, size, modification time, and whether they are currently indexed.
 - **`POST /api/documents`** — upload one or more documents (multipart form field `files`, up to 50 at a time, 500 MB each by default — the limit follows the configured `maxFileBytes`). Accepted types: `.txt`, `.log`, `.md`, `.pdf`, `.docx`, `.pptx`, `.epub`, `.html`, `.htm`, `.csv`, `.tsv`, `.xlsx`, `.xlsm`, `.json`, and images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tif`, `.tiff`) when OCR or image description is enabled.
 - **`POST /api/documents/url`** — ingest a web page. Body `{ url }`. Lokyni tries a plain HTTP fetch first and renders with a headless browser only when the page needs it; the `urlCapture` setting can force either method. It extracts the article text, saves it as a document in the active workspace, and indexes it. An HTTP error response is rejected before extraction, so an error page is never indexed. A **YouTube video URL** is instead turned into a document from its captions (see [YouTube Transcripts](#youtube-transcripts)) — no headless browser involved. You can also paste a URL directly in the Documents panel.
+- **`GET /api/documents/schema`** — return the shared document metadata schema (field ids, types, labels, and enum values). External clients can build filters from this without a second definition.
+- **`GET /api/documents/metadata?docId=<id>`** — effective metadata for one indexed document, including inferred values, user overrides, confidence, and version context.
+- **`PATCH /api/documents/metadata`** — body `{ docId, fields }`. Save a user correction. Values are validated against the schema, win over suggestions, and survive re-indexing. Send `null` to remove your override and let a suggestion show again.
+- **`POST /api/documents/versions`** — body `{ docId, action, docIds? }`, where `action` is `pin`, `archive`, `unarchive`, `split`, `unsplit`, `merge`, or `unmerge`. Changes index metadata only. Source files are never moved or deleted.
+- **`GET /api/documents/health?workspace=<id>&sensitive=1`** — one read-only corpus health summary: counts, metadata coverage, version groups, duplicates, skipped files, and optional sensitive-data counts. The sensitive scan is bounded and returns no matched values.
+- **`GET /api/documents/scopes`** — list saved scopes for the workspace. **`POST /api/documents/scopes`** — body `{ name, docIds, filters? }`. **`PATCH /api/documents/scopes/:id`** and **`DELETE /api/documents/scopes/:id`** update or remove one. A scope is a named explicit document set plus optional metadata filters.
+- **`GET /api/documents/templates`** — list the optional starter templates. **`POST /api/documents/templates/apply`** — body `{ id }`. Seeds a persona when none is set and one filter-based scope. No document is created, moved, or deleted.
+- **`POST /api/documents/answer-record`** — body `{ query, answer, sources }`. Build a portable JSON record of one answer with hashes, version labels, model, and settings. Prompts and hidden reasoning are never included, and sensitive values are redacted again.
 - **`POST /api/documents/citations/export`** — format cited sources for a reference manager. Body `{ sources, format }`, where `format` is `bibtex` (default), `ris`, or `csl`. Returns the file text with the matching content type.
 - **`POST /api/documents/citations/import`** — add references as documents. Body `{ text, format }` with RIS, BibTeX, or CSL-JSON (`format` may be `auto`). Each entry is written as a small text document in the active workspace and indexed. The entry count is capped, and an empty or unrecognized file is rejected with a clear message.
 - **`DELETE /api/documents?path=<relativePath>`** — remove a document by its path relative to the documents directory.
@@ -1939,12 +2007,12 @@ These `/api/documents` routes are the in-app control plane (same-origin, session
 
 For using Lokyni from scripts or other tools, the `/api/v1` endpoints require an API key (create one in Settings → API keys). Pass the key as `Authorization: Bearer <key>` or `x-api-key: <key>`. Each endpoint targets a workspace via an optional `workspace` param, independent of whichever workspace the web UI is showing; omitted, it defaults to `default`.
 
-- **`POST /api/v1/search`** — `{ query, workspace?, k? }` → retrieval results (passages), no LLM. Requires the `search` scope.
+- **`POST /api/v1/search`** — `{ query, workspace?, k?, scope?, filters?, history? }` → retrieval results (passages), no LLM. Requires the `search` scope. `scope` is a saved scope id; `filters` are metadata constraints such as type, date range, language, tags, organization, currency, or amount range; `history: true` includes older revisions instead of answering from the latest.
 - **`POST /api/v1/chat/completions`** — OpenAI-compatible grounded chat (requires the `search` scope). Point any OpenAI client at Lokyni and get answers drawn only from your documents. See [OpenAI-Compatible Endpoint](#openai-compatible-endpoint) below.
 - **`POST /api/v1/summarize`** — `{ docId, workspace? }` → a summary of one document (one-shot JSON, or SSE stream). Requires the `summarize` scope.
 - **`POST /api/v1/synthesize`** — `{ workspace?, focus? }` → an overview synthesized across *all* documents in a workspace: common themes, connections, and what the collection covers (one-shot JSON, or SSE stream). Requires the `summarize` scope. `focus` optionally steers the angle ("focus on methodology"). Slower than a single query — it summarizes each document, then synthesizes.
 - **`GET /api/v1/workspaces`** — list workspaces.
-- **`GET /api/v1/documents?workspace=<id>`** — list a workspace's documents. Paginated: optional `limit` (default 100, max 1000) and `offset`. The response includes `total` and `nextOffset` (null on the last page) so you can page through a large corpus.
+- **`GET /api/v1/documents?workspace=<id>`** — list a workspace's documents with their document type, date, language, and version label. Paginated: optional `limit` (default 100, max 1000) and `offset`. The response includes `total` and `nextOffset` (null on the last page) so you can page through a large corpus.
 - **`POST /api/v1/ingest-url`** — `{ url, title?, html?, text?, workspace? }` → add a web page (requires the `write` scope). If `html` or `text` is supplied (as the browser clipper does, reading the page's already-loaded DOM), that content is saved directly — which captures pages behind a login. Otherwise the server fetches the URL itself.
 
 **Scopes.** Each key holds a subset of `search`, `summarize`, `read`, `write`. A key must hold `write` to add documents; read scopes never imply it. Set scopes when creating a key (Settings UI, or `POST /api/keys { name, scopes }`).
@@ -2880,9 +2948,9 @@ documents *in* from other MCP servers — is covered as Direction B below.
 
 | Tool | What it does |
 |------|--------------|
-| `search_documents` | Search a workspace for passages relevant to a query. Returns grounded passages. |
+| `search_documents` | Search a workspace for passages relevant to a query. Returns grounded passages. Optional `scope` restricts to a saved scope; `history` includes older revisions. |
 | `summarize_document` | Summarize one document by its `docId`. |
-| `list_documents` | List a workspace's documents (name, id, type, size). |
+| `list_documents` | List a workspace's documents (name, id, file type, document type, date, version label, size). |
 | `list_workspaces` | List available workspaces. |
 
 Each takes an optional `workspace` (defaults to `default`).

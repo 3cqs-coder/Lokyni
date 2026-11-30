@@ -2503,3 +2503,64 @@ details.eval-qrow[open] > summary::before { content: '▾'; }
 .predict-result.reuse { color: var(--success); }
 .predict-result.warn  { color: var(--warn-text); }
 .predict-result.dim   { color: var(--text-dim); }
+
+/* ── Document context: scopes, version labels, health, and answer context ──
+   All colors come from the shared theme tokens, so every control renders correctly
+   in dark, light, and sepia, and on a phone as well as a desktop drawer. */
+.doc-scope-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 10px; border-bottom: 1px solid var(--border);
+}
+.doc-scope-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); }
+.doc-scope-bar select {
+  flex: 1 1 140px; min-width: 0; font-size: 12px; padding: 3px 6px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px;
+}
+.doc-scope-bar button {
+  font-size: 11px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 5px;
+  background: none; color: var(--text-mid); cursor: pointer;
+}
+.doc-scope-bar button:hover { border-color: var(--accent); color: var(--accent); }
+.doc-scope-bar button[hidden] { display: none; }
+#doc-scope-msg { padding: 0 10px; margin: 4px 0; min-height: 0; }
+#doc-scope-msg:empty { display: none; }
+#doc-scope-msg.error { color: var(--warn-text); }
+
+.di-version-menu {
+  flex: 0 0 auto; max-width: 104px; font-size: 10px; padding: 1px 2px;
+  background: var(--bg); color: var(--text-mid); border: 1px solid var(--border); border-radius: 4px;
+}
+.di-version-menu:hover { border-color: var(--accent); color: var(--accent); }
+
+.sources-context {
+  font-size: 11px; color: var(--text-dim); margin: 2px 0 4px 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+#doc-health-issues { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.health-issue { border-left: 3px solid var(--border); padding: 4px 8px; font-size: 12px; }
+.health-issue-title { color: var(--text); font-weight: 500; }
+.health-issue-detail { color: var(--text-dim); margin-top: 2px; }
+.health-warning { border-left-color: var(--warn-text); }
+.health-info { border-left-color: var(--accent); }
+.health-ok { border-left-color: var(--success); color: var(--success); }
+
+.doc-item .di-edit {
+  flex: none; background: none; border: none; color: var(--text-dim);
+  cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px;
+}
+.doc-item .di-edit:hover { color: var(--accent); background: var(--accent-dim); }
+.doc-item .di-edit:disabled { opacity: 0.3; cursor: default; }
+
+.meta-editor { max-width: 560px; width: calc(100vw - 32px); }
+.meta-editor-grid { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; margin: 10px 0; }
+.meta-editor-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-mid); }
+.meta-editor-row > span { flex: 0 0 120px; }
+.meta-editor-row input, .meta-editor-row select {
+  flex: 1; min-width: 0; padding: 4px 6px; font-size: 13px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px;
+}
+.prompt-input {
+  width: 100%; margin: 10px 0; padding: 6px 8px; font-size: 14px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+}
