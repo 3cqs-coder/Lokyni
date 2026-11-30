@@ -51,17 +51,17 @@
     "markdown-it": "^15.0.3",
     "multer": "^2.5.0",
     "node-cron": "^4.6.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.2",
     "ollama": "^0.6.4",
     "pdf-parse": "^2.4.5",
     "phonemizer": "^1.2.1",
-    "puppeteer": "^25.18.1",
+    "puppeteer": "^25.19.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-stealth": "^2.11.2",
     "socket.io": "^4.8.4",
     "socks": "^2.8.11",
     "tesseract.js": "^7.0.0",
-    "undici": "^8.13.1",
+    "undici": "^8.14.0",
     "wink-bm25-text-search": "^3.1.2",
     "word-extractor": "^1.0.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
@@ -93,8 +93,8 @@
     "node": ">=22.22.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.6",
+    "@tauri-apps/cli": "^2.13.0",
     "axe-core": "^4.14.1",
-    "marked": "^18.3.0"
+    "marked": "^18.4.0"
   }
 }
