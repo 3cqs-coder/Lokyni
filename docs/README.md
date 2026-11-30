@@ -1260,6 +1260,10 @@ Some advanced keys can only be set by editing `config.json` — they are not sho
 
 `graphHops` sets how far Lokyni follows its graph — the entity graph and, when enabled, the knowledge graph — when you ask how two things are related. The default `1` finds a document whose subject sits directly between the two things you named. Set it to `2` to also follow a longer chain — A connects to B, B connects to C — so the linking documents surface even when nothing sits directly between your two terms. Higher reach trades a little extra recall noise, so `1` is the default; the maximum is `3`.
 
+### First run and model setup
+
+If no model is reachable on first run, Lokyni opens **Connect a model** and offers a local Ollama model or a hosted provider. **Skip for now** remembers the choice on this computer and leaves a **Connect model** button in the header, so setup stays one click away without reopening the dialog on every visit. The starter prompts also adapt to the corpus: one document offers a summary, dates and amounts, and action items; several documents offer topics, comparison, and key takeaways.
+
 ### Command-line Flags
 
 A few settings can be passed on the command line, which overrides `config.json` and needs no configuration file. This is how a launcher or a container sets them. Application settings are never taken from environment variables.

@@ -321,6 +321,9 @@ body {
 
 /* Shrunk, quiet active-model indicator. */
 .hdr-model { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; white-space: nowrap; }
+/* The header button class sets a display, which would otherwise beat the hidden attribute. */
+#model-setup-btn[hidden] { display: none; }
+@media (max-width: 640px) { #model-setup-btn { font-size: 11px; padding: 4px 7px; } }
 
 /* Header overflow ("⋯ More") menu — the same reusable popover pattern as the composer Tools menu,
    right-aligned so the secondary actions form one tidy cluster. */
