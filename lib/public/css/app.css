@@ -2564,3 +2564,19 @@ details.eval-qrow[open] > summary::before { content: '▾'; }
   width: 100%; margin: 10px 0; padding: 6px 8px; font-size: 14px;
   background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
 }
+
+/* Pending-change review queue. One row per prepared proposal; nothing is applied
+   until Approve. Colors use the shared tokens in every theme. */
+#doc-proposals-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.proposal-row { border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+.proposal-title { font-size: 13px; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+.proposal-fields { font-size: 12px; color: var(--text-mid); overflow-wrap: anywhere; }
+.proposal-reason { font-size: 11px; color: var(--text-dim); }
+.proposal-actions { display: flex; gap: 6px; margin-top: 3px; }
+.proposal-actions button {
+  font-size: 11px; padding: 3px 10px; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--border); background: none; color: var(--text-mid);
+}
+.proposal-approve { border-color: var(--success); color: var(--success); }
+.proposal-approve:hover { background: var(--success-bg); }
+.proposal-reject:hover { border-color: var(--warn-text); color: var(--warn-text); }

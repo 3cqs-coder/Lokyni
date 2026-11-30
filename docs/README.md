@@ -29,6 +29,7 @@ It runs entirely on your own hardware. Point it at folders you already keep docu
 - [Scaling to Multiple Instances](#scaling-to-multiple-instances)
 - [Adding Documents](#adding-documents)
   - [Indexing Folders Outside Lokyni](#indexing-folders-outside-lokyni)
+  - [Native Connectors](#native-connectors)
   - [Obsidian Vaults](#obsidian-vaults)
   - [YouTube Transcripts](#youtube-transcripts)
 - [Configuration](#configuration)
@@ -66,6 +67,7 @@ It runs entirely on your own hardware. Point it at folders you already keep docu
   - [Starter Templates](#starter-templates)
   - [Sensitive Data Guard](#sensitive-data-guard)
   - [Corpus Health](#corpus-health)
+  - [Reviewing Prepared Changes](#reviewing-prepared-changes)
   - [Answer Records](#answer-records)
   - [One-Off Attachments](#one-off-attachments)
   - [Meta-Conversational Turns](#meta-conversational-turns)
@@ -1210,6 +1212,19 @@ If a drive is unmounted or a share goes offline, Lokyni keeps its documents in t
 
 By default the picker can browse your home directory and mounted volumes only. Set `"browseFilesystemRoot": true` in `config.json` to also browse from `/` for system paths like `/srv` or `/opt`.
 
+### Native Connectors
+
+Settings → Connectors can pull from four read-only sources without an external tool:
+
+- WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and downloads only changed resources. HTTPS is required except for a loopback test server.
+- CalDAV calendar. Lokyni reads events and turns each one into a local text document. Nothing is written back to the calendar.
+- IMAP mailbox. Lokyni reads the newest messages in one mailbox with UID commands. It uses the server's UIDVALIDITY value, reuses unchanged messages, and never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
+- Local Maildir. Lokyni reads `cur/` and `new/` from a Maildir on this machine, including nested folders, and skips `tmp/` and symlinks.
+
+Select a connector and choose Test before the first sync. Sync replaces only Lokyni's own copies under the workspace's connector folder; the source folder or server is never changed. A sync that returns fewer documents than before is treated as degraded only when it also had read errors, so a transient outage keeps the previous set. Each connection has a document cap and a total-size cap.
+
+WebDAV and CalDAV credentials and the IMAP password are sealed at rest with the same local key as other provider credentials. The browser only learns whether a password is set, never the value.
+
 ### Obsidian Vaults
 
 An Obsidian vault is just a folder of Markdown files, so Lokyni indexes it directly — no plugin, no export, no conversion. Add the vault's folder under *Indexed folders* (turn on **subfolders** so nested notes are included) and every note becomes searchable, `#`-citable, and answerable. Notes are indexed **in place**, so your vault stays exactly where it is and edits are picked up automatically. Obsidian's own `[[wiki-links]]` and YAML front-matter are kept as part of the note text; they don't interfere with retrieval.
@@ -1680,6 +1695,12 @@ Open **Corpus health** in the document panel for one read-only view of the works
 
 **Check sensitive data** scans a bounded sample of each document and reports counts by category. It never returns the matched values and never changes a document.
 
+### Reviewing Prepared Changes
+
+The document panel has a **Pending changes** section. Choose **Prepare suggestions** to scan documents that have no user metadata and queue a proposal for each one. Nothing is applied automatically.
+
+Each proposal shows the document and the exact fields it would set. Choose **Approve** to apply it, or **Reject** to discard it. A rejected suggestion is not offered again for 30 days. If the document's metadata changed after the proposal was prepared, approval is refused and the proposal must be prepared again. A proposal changes metadata only; files are never moved, renamed, or deleted.
+
 ### Answer Records
 
 Open an answer's **⋯ More** menu and choose **Export answer record (JSON)** to save a portable record of that turn. The record contains the question, the answer, the cited sources, content hashes, version labels, the model, and the retrieval settings that shaped the answer. It does not contain prompts, hidden reasoning, or API keys. Sensitive values are redacted again when the record is built.
@@ -2002,6 +2023,17 @@ Most responses are compressed when the client supports it. An unknown API path r
 - **`DELETE /api/documents?path=<relativePath>`** — remove a document by its path relative to the documents directory.
 
 These `/api/documents` routes are the in-app control plane (same-origin, session-authenticated), not the API-key `/api/v1` surface. A couple more exist for the UI and are not part of the public API: `POST /api/documents/attach` (a one-off in-memory extraction for a single file) and `GET /api/documents/related` (the "related documents" panel).
+
+### Connectors and Prepared Changes
+
+These control-plane routes back Settings → Connectors and the document panel. They use the same session authentication as the rest of `/api`, not an API key.
+
+- **`GET /api/connectors`** — list connectors and the available types. Passwords and tokens are never returned; the response only reports whether one is set.
+- **`POST /api/connectors`** — body `{ type, name, config }`. Native types are `webdav`, `caldav`, `imap`, and `maildir`; MCP types are `filesystem` and `github`.
+- **`POST /api/connectors/:id/test`** — connect and verify the configuration without syncing.
+- **`POST /api/connectors/:id/sync`** — pull, replace the local copies atomically, and re-index. Read-only against the source.
+- **`DELETE /api/connectors/:id`** — remove the connector. Add `?deleteDocs=true` to remove Lokyni's ingested copies too; the source is never changed.
+- **`GET /api/workflows/proposals`** — list prepared changes. **`POST /api/workflows/proposals/scan`** prepares metadata suggestions. **`POST /api/workflows/proposals/:id/approve`** and **`/reject`** decide one. Approval applies the change; no route applies a proposal automatically.
 
 ### Public API (v1)
 
@@ -3017,6 +3049,11 @@ A **connector** is a per-workspace ingestion source (stored in the workspace's
 settings). Manage them in Settings → Connectors: add one, **Sync** to pull documents
 in, **Remove** to delete it (ingested documents stay). Re-syncing refreshes the set —
 files removed at the source are removed from the workspace, new ones are added.
+
+Lokyni has two connector families. The MCP connectors below spawn an external server.
+The native connectors read WebDAV, CalDAV, IMAP, or a local Maildir directly, with no
+external package and no write access to the source. See
+[Native Connectors](#native-connectors) for their setup.
 
 Ingested documents land under `documents/_connectors/<connector-id>/` so a re-sync can
 cleanly replace the set and connectors never collide with each other or with files you
