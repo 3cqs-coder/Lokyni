@@ -1677,7 +1677,7 @@ Scopes can also carry metadata filters, such as type, date range, language, orga
 
 ### Metadata Filters
 
-The document panel has a **Metadata filters** section. Choose a type, language, date range, organization, tags, or amount range, then choose **Apply filters**. Filters are hard constraints for the next answers; clear them when you no longer need them. A saved scope stores the active filters with its document selection. An answer that finds nothing inside the filters says so instead of falling back to the whole workspace.
+The document panel has an **Answer filters** section. Choose a type, language code, document date range, organization, tags, amount range, or currency, then choose **Apply to answers**. Filters are hard constraints for the next answers; they do not hide rows in the document list. Invalid values are reported instead of being dropped, and tags can be separated by a comma, semicolon, or ideographic comma. Clear the filters when you no longer need them. A saved scope stores the applied filters with its document selection. An answer that finds nothing inside the filters says so instead of falling back to the whole workspace.
 
 ### Starter Templates
 
