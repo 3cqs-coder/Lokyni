@@ -1216,12 +1216,12 @@ By default the picker can browse your home directory and mounted volumes only. S
 
 Settings → Connectors can pull from four read-only sources without an external tool:
 
-- WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and downloads only changed resources. HTTPS is required except for a loopback test server.
-- CalDAV calendar. Lokyni reads events and turns each one into a local text document. Nothing is written back to the calendar.
-- IMAP mailbox. Lokyni reads the newest messages in one mailbox with UID commands. It uses the server's UIDVALIDITY value, reuses unchanged messages, and never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
+- WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and uses WebDAV `sync-collection` when the server supports it. Otherwise it falls back to a full listing and retries the sync token later. HTTPS is required except for a loopback test server.
+- CalDAV calendar. Lokyni reads events and turns each one into a local text document. It uses a CalDAV sync token when available and falls back to a calendar query. Nothing is written back to the calendar.
+- IMAP mailbox. Lokyni reads messages with UID commands, reuses unchanged messages, and checks only UIDs newer than the last successful one. It does a full check weekly to reconcile. Use **List** to browse mailbox names and choose how many recent messages to keep. It never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
 - Local Maildir. Lokyni reads `cur/` and `new/` from a Maildir on this machine, including nested folders, and skips `tmp/` and symlinks.
 
-Select a connector and choose Test before the first sync. Sync replaces only Lokyni's own copies under the workspace's connector folder; the source folder or server is never changed. A sync that returns fewer documents than before is treated as degraded only when it also had read errors, so a transient outage keeps the previous set. Each connection has a document cap and a total-size cap.
+Select a connector and choose Test before the first sync. Use **Edit** to change its name, address, mailboxes, or stored password; leaving the password blank keeps the existing one. Sync replaces only Lokyni's own copies under the workspace's connector folder; the source folder or server is never changed. A sync that returns fewer documents than before is treated as degraded only when it also had read errors, so a transient outage keeps the previous set. If a sync would remove most of a non-trivial document set, Lokyni stops and asks before applying it. Each connection has a document cap and a total-size cap.
 
 WebDAV and CalDAV credentials and the IMAP password are sealed at rest with the same local key as other provider credentials. The browser only learns whether a password is set, never the value.
 
@@ -1676,7 +1676,7 @@ Applying a template does not create, move, or delete any document. It keeps an e
 
 ### Sensitive Data Guard
 
-Lokyni can hide common sensitive values before retrieved text reaches the model. The guard detects email addresses, international phone numbers, IBANs, payment-card numbers that pass a checksum, and common secret-token shapes. It runs locally, is bounded, and is on by default.
+Lokyni can hide common sensitive values before document or page text reaches the model. The guard detects email addresses, international phone numbers, IBANs, payment-card numbers that pass a checksum, and common secret-token shapes. It runs locally, is bounded, and is on by default. It applies at the shared prompt boundary, so indexed passages, one-off attachments, web results, document summaries, prior turns, extraction, and synthesis all use the same rule.
 
 A detected value is replaced with a neutral token such as `[hidden:email]`. The source file is never changed. Opening a citation shows the original document, which is the deliberate reveal path. The answer itself does not repeat the value.
 
@@ -2030,8 +2030,10 @@ These control-plane routes back Settings → Connectors and the document panel. 
 
 - **`GET /api/connectors`** — list connectors and the available types. Passwords and tokens are never returned; the response only reports whether one is set.
 - **`POST /api/connectors`** — body `{ type, name, config }`. Native types are `webdav`, `caldav`, `imap`, and `maildir`; MCP types are `filesystem` and `github`.
+- **`PATCH /api/connectors/:id`** — update the name or config. A blank password keeps the stored one; `clearPassword: true` removes it.
+- **`POST /api/connectors/mailboxes`** — body `{ config }`. List mailbox names for an IMAP configuration before saving it.
 - **`POST /api/connectors/:id/test`** — connect and verify the configuration without syncing.
-- **`POST /api/connectors/:id/sync`** — pull, replace the local copies atomically, and re-index. Read-only against the source.
+- **`POST /api/connectors/:id/sync`** — pull, replace the local copies atomically, and re-index. Read-only against the source. A sync that would remove most of a large set returns `massDelete: true`; repeat with `{ allowMassDelete: true }` only after confirming.
 - **`DELETE /api/connectors/:id`** — remove the connector. Add `?deleteDocs=true` to remove Lokyni's ingested copies too; the source is never changed.
 - **`GET /api/workflows/proposals`** — list prepared changes. **`POST /api/workflows/proposals/scan`** prepares metadata suggestions. **`POST /api/workflows/proposals/:id/approve`** and **`/reject`** decide one. Approval applies the change; no route applies a proposal automatically.
 
