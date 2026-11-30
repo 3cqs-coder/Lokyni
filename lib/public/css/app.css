@@ -2588,10 +2588,16 @@ details.eval-qrow[open] > summary::before { content: '▾'; }
   border: 1px solid var(--border); border-radius: 4px;
 }
 
-.doc-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 4px 0 8px; }
-.doc-filter-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-dim); }
+.doc-filter-grid {
+  /* minmax(0, …) lets the columns shrink below a date/number input's intrinsic width; plain 1fr
+     keeps that width as the minimum and pushes the right column past the panel edge. */
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 10px; margin: 4px 0 8px;
+}
+.doc-filter-grid > label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-dim); min-width: 0; }
 .doc-filter-grid input, .doc-filter-grid select {
   font-size: 12px; padding: 3px 5px; background: var(--bg); color: var(--text);
-  border: 1px solid var(--border); border-radius: 4px; min-width: 0;
+  border: 1px solid var(--border); border-radius: 4px;
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
 }
-@media (max-width: 520px) { .doc-filter-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .doc-filter-grid { grid-template-columns: minmax(0, 1fr); } }
