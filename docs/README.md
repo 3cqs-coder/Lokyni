@@ -739,7 +739,7 @@ questions better than plain word-overlap would.
 
 Every time you change a model, an embedding model, or a retrieval setting, answer quality
 shifts in ways that are hard to judge by spot-checking. The **Quality evaluation** panel
-(Settings → Tools & data) turns that into a number you can watch.
+(Settings → Data & connections) turns that into a number you can watch.
 
 Save a handful of questions that represent how you actually use a workspace, then press
 **Run evaluation**. Not sure where to start? Press **Suggest from my documents** and Lokyni
