@@ -64,6 +64,7 @@ It runs entirely on your own hardware. Point it at folders you already keep docu
   - [Full-Context Mode](#full-context-mode)
   - [Document Metadata and Versions](#document-metadata-and-versions)
   - [Saved Scopes](#saved-scopes)
+  - [Metadata Filters](#metadata-filters)
   - [Starter Templates](#starter-templates)
   - [Sensitive Data Guard](#sensitive-data-guard)
   - [Corpus Health](#corpus-health)
@@ -1218,10 +1219,16 @@ Settings → Connectors can pull from four read-only sources without an external
 
 - WebDAV folder. Point it at a collection URL. Lokyni reads text files, keeps each server ETag, and uses WebDAV `sync-collection` when the server supports it. Otherwise it falls back to a full listing and retries the sync token later. HTTPS is required except for a loopback test server.
 - CalDAV calendar. Lokyni reads events and turns each one into a local text document. It uses a CalDAV sync token when available and falls back to a calendar query. Nothing is written back to the calendar.
-- IMAP mailbox. Lokyni reads messages with UID commands, reuses unchanged messages, and checks only UIDs newer than the last successful one. It does a full check weekly to reconcile. Use **List** to browse mailbox names and choose how many recent messages to keep. It never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
+- IMAP mailbox. Lokyni reads messages with UID commands, reuses unchanged messages, and checks only UIDs newer than the last successful one. It does a full check weekly to reconcile and drops messages marked deleted. Enter one or more mailbox names separated by commas. Use **List** to browse names and choose how many recent messages to keep per mailbox. It never marks, moves, deletes, or sends mail. Use an app password for a hosted mailbox.
 - Local Maildir. Lokyni reads `cur/` and `new/` from a Maildir on this machine, including nested folders, and skips `tmp/` and symlinks.
 
 Select a connector and choose Test before the first sync. Use **Edit** to change its name, address, mailboxes, or stored password; leaving the password blank keeps the existing one. Sync replaces only Lokyni's own copies under the workspace's connector folder; the source folder or server is never changed. A sync that returns fewer documents than before is treated as degraded only when it also had read errors, so a transient outage keeps the previous set. If a sync would remove most of a non-trivial document set, Lokyni stops and asks before applying it. Each connection has a document cap and a total-size cap.
+
+Each connector can also sync automatically every 15 minutes to every 7 days. A failed automatic sync retries with a bounded backoff; three consecutive failures post one inbox notice. If a sync needs the large-removal confirmation, automatic sync turns itself off and leaves the decision to you.
+
+For a self-signed server, pin its SHA-256 certificate fingerprint or paste its CA certificate into the connector form. Lokyni never offers a blanket "ignore certificate errors" switch. The fingerprint or CA is stored locally with the connector.
+
+For a live check against a real source, set the matching `LOKYNI_WEBDAV_*`, `LOKYNI_CALDAV_*`, `LOKYNI_IMAP_*`, or `LOKYNI_MAILDIR_PATH` values and run `npm run test:connectors:live`. It pulls into a temporary workspace and prints only counts and errors.
 
 WebDAV and CalDAV credentials and the IMAP password are sealed at rest with the same local key as other provider credentials. The browser only learns whether a password is set, never the value.
 
@@ -1668,6 +1675,10 @@ Choose a scope in the document panel and every answer uses only that scope. An u
 
 Scopes can also carry metadata filters, such as type, date range, language, organization, tags, or amount. Filters are hard constraints and are validated against the shared schema before they reach retrieval.
 
+### Metadata Filters
+
+The document panel has a **Metadata filters** section. Choose a type, language, date range, organization, tags, or amount range, then choose **Apply filters**. Filters are hard constraints for the next answers; clear them when you no longer need them. A saved scope stores the active filters with its document selection. An answer that finds nothing inside the filters says so instead of falling back to the whole workspace.
+
 ### Starter Templates
 
 A starter template suggests a persona and one filter-based scope for a common document set: tax records, contracts, research notes, or personal records. Open **Starter template** in the document panel, choose one, and apply it.
@@ -2028,9 +2039,9 @@ These `/api/documents` routes are the in-app control plane (same-origin, session
 
 These control-plane routes back Settings → Connectors and the document panel. They use the same session authentication as the rest of `/api`, not an API key.
 
-- **`GET /api/connectors`** — list connectors and the available types. Passwords and tokens are never returned; the response only reports whether one is set.
+- **`GET /api/connectors`** — list connectors, the available types, and the shared schedule options. Passwords and tokens are never returned; the response only reports whether one is set.
 - **`POST /api/connectors`** — body `{ type, name, config }`. Native types are `webdav`, `caldav`, `imap`, and `maildir`; MCP types are `filesystem` and `github`.
-- **`PATCH /api/connectors/:id`** — update the name or config. A blank password keeps the stored one; `clearPassword: true` removes it.
+- **`PATCH /api/connectors/:id`** — update the name or config. A blank password keeps the stored one; `clearPassword: true` removes it. `schedule: { enabled, intervalMinutes }` changes automatic sync. WebDAV, CalDAV, and IMAP accept `tlsFingerprint` or `tlsCa` for a self-signed server.
 - **`POST /api/connectors/mailboxes`** — body `{ config }`. List mailbox names for an IMAP configuration before saving it.
 - **`POST /api/connectors/:id/test`** — connect and verify the configuration without syncing.
 - **`POST /api/connectors/:id/sync`** — pull, replace the local copies atomically, and re-index. Read-only against the source. A sync that would remove most of a large set returns `massDelete: true`; repeat with `{ allowMassDelete: true }` only after confirming.

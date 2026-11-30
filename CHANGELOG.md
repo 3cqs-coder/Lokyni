@@ -15,6 +15,13 @@
 - Added a prepared-change queue: suggestions are applied only after explicit
   approval, and a stale proposal is refused.
 - Added connector editing, mailbox listing, and a shared connector type catalog.
+- Added per-connector automatic sync with bounded retries and a single inbox notice
+  after repeated failures.
+- Added per-connector TLS trust by certificate fingerprint or custom CA; there is no
+  blanket insecure mode.
+- Added multiple IMAP mailboxes per connector and deletion-flag reconciliation.
+- Added a metadata filter builder to the document panel.
+- Added a live connector validation command and a release checklist.
 - Added user-guide and API documentation for the new surfaces.
 - Added unit and browser coverage for the new workflows and connectors.
 

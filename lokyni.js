@@ -337,8 +337,8 @@ const startServer = async ({ forceRebuild = false } = {}) => {
     async () => { require('./lib/indexing/context').flush(); },
     () => { try { require('./lib/indexing/context').flush(); } catch {} },
   );
-  shutdown.register('scheduled automations', async () => { require('./lib/notify/automations').stopAll(); },
-                                              () => { try { require('./lib/notify/automations').stopAll(); } catch {} });
+  shutdown.register('scheduled automations', async () => { require('./lib/notify/automations').stopAll(); require('./lib/connectors/scheduler').stopAll(); },
+                                              () => { try { require('./lib/notify/automations').stopAll(); } catch {} try { require('./lib/connectors/scheduler').stopAll(); } catch {} });
   shutdown.register('pid file', async () => { removePidFile(); }, () => { removePidFile(); });
   shutdown.install();
 
@@ -445,6 +445,8 @@ const startServer = async ({ forceRebuild = false } = {}) => {
   // Scheduled automations run in this long-lived server process; start() schedules
   // them after a short delay so the index finishes warming first.
   require('./lib/notify/automations').start();
+  // Scheduled connector syncs share one bounded queue with manual Sync.
+  require('./lib/connectors/scheduler').start();
   // The web server is already listening and the UI/socket path degrades gracefully when
   // the index isn't ready ("still building…"), so an index-build failure must NOT take
   // the whole server down. Log it and stay up; the file watcher and manual rebuild can

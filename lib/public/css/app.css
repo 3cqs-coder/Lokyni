@@ -2580,3 +2580,17 @@ details.eval-qrow[open] > summary::before { content: '▾'; }
 .proposal-approve { border-color: var(--success); color: var(--success); }
 .proposal-approve:hover { background: var(--success-bg); }
 .proposal-reject:hover { border-color: var(--warn-text); color: var(--warn-text); }
+
+.connector-schedule-row { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+.connector-schedule-row select {
+  font-size: 11px; padding: 2px 4px; background: var(--bg); color: var(--text-mid);
+  border: 1px solid var(--border); border-radius: 4px;
+}
+
+.doc-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 4px 0 8px; }
+.doc-filter-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-dim); }
+.doc-filter-grid input, .doc-filter-grid select {
+  font-size: 12px; padding: 3px 5px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 4px; min-width: 0;
+}
+@media (max-width: 520px) { .doc-filter-grid { grid-template-columns: 1fr; } }
