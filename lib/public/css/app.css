@@ -971,6 +971,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 }
 .modal-body { font-size: 13px; color: var(--text-mid); line-height: 1.5; }
 .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+#settings-unsaved { margin-right: auto; align-self: center; color: var(--warn-text); }
+#settings-unsaved[hidden] { display: none; }
 /* Per-answer "Read as…" modal: a compact native select plus a hint, so the long language catalog is
    browsable with the operating system's own picker instead of a custom scrolling list. */
 .readas-body { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
