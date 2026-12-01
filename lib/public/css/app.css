@@ -1981,10 +1981,11 @@ details.settings-filtered { display: none; }
   padding: 5px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; }
 
 /* ── URL ingestion (doc panel) ── */
-/* The row spans the panel only inside its 12px side inset (like the drop zone and filter bar), which
-   leaves room for the input's and button's 4px focus rings instead of clipping them at the panel edge.
-   min-width:0 lets the input shrink so a long placeholder can never push it under the Add button. */
-#url-ingest { display: flex; gap: 6px; margin: 8px 12px 2px; }
+/* The row spans the panel only inside its 12px side inset (like the drop zone and filter bar), and keeps
+   8px below it, so the full 4px focus ring fits on every side instead of being clipped at the panel edge
+   or painted over by the next bar. min-width:0 lets the input shrink so a long placeholder can never
+   push it under the Add button. */
+#url-ingest { display: flex; gap: 6px; margin: 8px 12px 8px; }
 #url-ingest input { flex: 1 1 auto; min-width: 0; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border);
   border-radius: 6px; background: var(--bg-elev); color: var(--text); }
 #url-ingest button { background: var(--accent-strong); color: #fff; border: none; padding: 6px 14px;
