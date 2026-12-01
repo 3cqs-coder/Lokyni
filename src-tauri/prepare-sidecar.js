@@ -14,6 +14,9 @@
 // the package's own publish allowlist, resolved by the same helper the background-service
 // installer uses, so anything added to or removed from what the app ships flows into the
 // desktop bundle automatically. Run from the project root, or via `npm run tauri:prepare`.
+//
+// On Linux it also pre-fetches the small asset:// GStreamer plugin the Tauri bundler would
+// otherwise download in one unretried request (see prepare-gst-plugin.js).
 
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +28,7 @@ const RUNTIME_DIR = path.join(APP_DIR, 'runtime');
 
 // The authoritative application file set and the same copy routine the installer uses.
 const { stagingPlan, copyTree } = require(path.join(REPO, 'lib', 'service'));
+const { prepareGstPlugin } = require('./prepare-gst-plugin');
 
 // Recursive delete with retries. Node's recursive rmSync can intermittently throw ENOTEMPTY
 // (and EBUSY on Windows) part-way through a large tree — a filesystem race, common on macOS
@@ -238,6 +242,7 @@ if (require.main === module) {
     await stageBundledLang();
     stageRuntime();
     verifyStaged();
+    await prepareGstPlugin();
     console.log(`\nBundle staged at ${APP_DIR}`);
   })().catch((e) => { console.error(`\n✗ Bundle preparation failed: ${e && e.message || e}`); process.exit(1); });
 }

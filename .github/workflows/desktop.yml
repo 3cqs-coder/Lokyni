@@ -146,6 +146,17 @@ jobs:
         if: startsWith(matrix.label, 'linux')   # both the amd64 and arm64 Linux legs
         run: bash src-tauri/linux-build-deps.sh
 
+      # tauri-bundler downloads the asset:// GStreamer plugin once per Linux installer build and does not
+      # retry; a transient bad response fails the .deb/.rpm with a hash mismatch. prepare-sidecar now
+      # prefetches and verifies it with retries. Cache the tools dir so later builds reuse the verified copy.
+      - name: Cache Tauri's Linux bundling tools
+        if: startsWith(matrix.label, 'linux')
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/tauri
+          key: ${{ runner.os }}-${{ runner.arch }}-tauri-tools-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-tauri-tools-
+
       # Installs runtime dependencies (native modules build for this OS) plus the desktop
       # build tool. prepare-sidecar stages a production-only copy into the bundle.
       - name: Install dependencies
