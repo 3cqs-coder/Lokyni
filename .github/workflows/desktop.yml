@@ -49,6 +49,8 @@ env:
   NODE_VERSION: '24.11.1'
   # CPU-only builds: skip onnxruntime-node's Linux CUDA download (not bundled; unused by the app).
   ONNXRUNTIME_NODE_INSTALL: 'skip'
+  # The desktop app uses the system browser at runtime; only the e2e workflow needs Puppeteer's download.
+  PUPPETEER_SKIP_DOWNLOAD: '1'
 
 jobs:
   # Unit suite on all three platforms. Gates every build.
@@ -164,6 +166,10 @@ jobs:
 
       - name: Build the installers
         run: npm run tauri:build
+
+      - name: Verify the macOS DMG
+        if: matrix.label == 'macos'
+        run: npm run verify:dmg
 
       # Ad-hoc sign and verify the macOS app so a downloaded bundle does not report as
       # "damaged". This is not notarization (no Apple Developer ID certificate is available);

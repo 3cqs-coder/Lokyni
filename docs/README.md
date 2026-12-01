@@ -2,7 +2,7 @@
 
 **Lokyni** is a local document AI that answers questions from your own files — and tells you when it doesn't know, instead of confidently making something up. It combines dense vector search (FAISS), keyword search (BM25), and a cross-encoder reranker. A relevance gate then declines to answer when nothing in your documents genuinely matches, so answers stay grounded and cited rather than invented. It even learns from your feedback, down-weighting sources that led to unhelpful answers.
 
-It runs entirely on your own hardware. Point it at folders you already keep documents in, or upload PDFs, Word documents, Markdown, text, and scanned images (with OCR) directly. Then ask questions in natural language and get answers drawn only from your indexed content. Your documents and conversations never leave your machine, and it can run completely offline with a local model — no cloud dependency required.
+It runs entirely on your own hardware. Point it at folders you already keep documents in, or upload PDFs, Word documents, Markdown, text, and scanned images (with OCR) directly. Then ask questions in natural language and get answers drawn only from your indexed content. With a local model, your documents and conversations never leave your machine, and it can run completely offline with no cloud dependency. With a hosted provider such as OpenAI or Anthropic, your questions and the retrieved passages are sent to that provider.
 
 ## Table of Contents
 
@@ -122,7 +122,7 @@ The difference comes down to three promises:
 
 1. **Grounded and cited.** It answers only from your documents, and you can click any answer back to the exact source it came from.
 2. **No guessing.** A general chatbot will usually invent a plausible-sounding reply. Lokyni says plainly when your documents don't cover the question.
-3. **Stays on your machine.** Your documents and questions never leave your hardware, and with a local model it works fully offline — no account, no cloud, no tracking.
+3. **Stays on your machine with a local model.** Your documents and questions never leave your hardware, and it works fully offline — no account, no cloud, no tracking. A hosted provider receives your questions and the retrieved passages.
 
 Everything below follows from those three promises:
 
@@ -145,7 +145,7 @@ Everything below follows from those three promises:
 - [Node.js](https://nodejs.org) v22.22 or later (required — Lokyni and its core libraries need Node 22.22+, and it checks your version at startup)
 - A language model, to write the answers — one of:
   - [Ollama](https://ollama.com) running locally (recommended for fully private, offline use)
-  - An OpenAI-compatible API endpoint
+  - An OpenAI-compatible API endpoint or an Anthropic (Claude) API key
 - 4GB RAM minimum, 8GB or more recommended for larger document sets and local models
 - 1GB disk space minimum, plus room for your documents and the vector index
 - Reliable internet connection only if using a remote provider; none required with a local Ollama model
@@ -192,7 +192,7 @@ Once you have met all the requirements, follow these steps to install Lokyni:
      ```
      (You do **not** need to pull an embedding model: documents are embedded by the built-in local model by default. If you would rather embed with Ollama, set the embeddings provider to Ollama in Settings and pull `bge-m3` — multilingual and open, about a 1.2 GB download — or the lighter `nomic-embed-text` (about 270 MB) on a memory-tight machine. The Settings "Suggest models" picker recommends by your available memory.)
    - For an **OpenAI-compatible** provider, have your API key ready (see [Configuration](#configuration))
-6. The built-in defaults already work as-is for a standard local Ollama setup (using
+6. Optional. The built-in defaults already work as-is for a standard local Ollama setup (using
    `llama3.2` for chat and the built-in local embedder). To change models, embed with Ollama
    or OpenAI, or use an OpenAI-compatible chat provider, copy `config/config.json.default` to
    `config/config.json` and edit it (see [Configuration](#configuration)).
@@ -202,9 +202,9 @@ Once you have met all the requirements, follow these steps to install Lokyni:
 8. Open a web browser and go to: http://127.0.0.1:7887
 9. Add your documents through the web interface (see [Adding Documents](#adding-documents)) and start asking questions
 
-On first start, if no language model is reachable, Lokyni shows a connect screen that walks you through pointing it at Ollama or an OpenAI-compatible provider, so you don't have to edit `config.json` by hand. For a local Ollama it lists the models you already have installed, so you pick one from a dropdown instead of typing its name. If you don't have local AI hardware, choose OpenAI on that screen — it works on any computer and needs only an API key. (Your documents are still indexed and searchable without this — embedding is handled by the built-in local model — but writing answers needs a language model.)
+On first start, if no language model is reachable, Lokyni shows a connect screen that walks you through pointing it at Ollama or an OpenAI-compatible provider, so you don't have to edit `config.json` by hand. For a local Ollama it lists the models you already have installed, so you pick one from a dropdown instead of typing its name. If you don't have local AI hardware, choose OpenAI or Anthropic on that screen — both work on any computer and need only an API key. (Your documents are still indexed and searchable without this — embedding is handled by the built-in local model — but writing answers needs a language model.)
 
-On first start, Lokyni builds the vector index from any documents already present in `data/documents`. Subsequent starts load the cached index and only re-index files that changed. Searches use the loaded index while that update runs.
+On first start, Lokyni builds the vector index from any documents already present in `data/workspaces/default/documents` (older installs may still use the legacy `data/documents`). Subsequent starts load the cached index and only re-index files that changed. Searches use the loaded index while that update runs.
 
 ## Running in the Background (pm2)
 
@@ -357,6 +357,12 @@ show you why.
 
 ### Where Your Data Lives
 
+The desktop app stores its data under the operating system's application-data folder:
+`~/Library/Application Support/com.3cqs.lokyni` on macOS,
+`%APPDATA%\com.3cqs.lokyni` on Windows, and
+`~/.local/share/com.3cqs.lokyni` on Linux. Standalone and service installs use
+`~/.lokyni` (or the folder beside the app before `--install`).
+
 After `--install`, everything Lokyni owns lives under `~/.lokyni`. If you run Lokyni
 directly from a folder instead (no install, or `--in-place`), `<lokyni-dir>` below is
 that folder.
@@ -460,7 +466,7 @@ docker compose -f docker/docker-compose.yml exec ollama ollama pull llama3.2
 
 (To embed with Ollama instead of the built-in local model, set the embeddings provider to Ollama in Settings and also `ollama pull bge-m3`.)
 
-Then open http://127.0.0.1:7887 and add your documents.
+Then open http://127.0.0.1:7887 if you are browsing on the Docker host. The published port is bound to loopback; from another machine, use an SSH tunnel or a reverse proxy.
 
 **What persists.** One named volume (`lokyni-state`) holds everything Lokyni keeps: your configuration, the document index, your workspaces, saved conversations, and anything Lokyni downloads on demand — the built-in embedding model, the reranker model, the voice models (read-aloud and voice input), and the media decoder used to transcribe audio and video. A second volume holds the models the bundled Ollama pulls. Upgrading the image leaves both untouched.
 
@@ -766,8 +772,7 @@ breakdown for the deeper detail: the claims the judge could not fully support, f
 quotations that do not appear in the cited sources, how many sentences each citation backed,
 and a preview of the answer. Every list is bounded, so a long answer never floods the panel.
 It uses your own model and your own documents, needs no "correct answers" written in
-advance, and runs only when you press the button — nothing leaves your machine and nothing
-runs on its own. Scores from a small local model are best read as a trend over time, not an
+advance, and runs only when you press the button. With a local model nothing leaves your machine; with a hosted provider the evaluation questions and retrieved passages are sent to it. Nothing runs on its own. Scores from a small local model are best read as a trend over time, not an
 exact grade. Removing a saved question asks you to confirm first, since a representative set
 takes effort to rebuild.
 
@@ -1140,11 +1145,11 @@ to route writes and the UI to the primary. The file has the full notes.
 
 ## Adding Documents
 
-There are two ways to get documents into Lokyni: let it index folders you already have, or add files to its own `data/documents` directory.
+There are two ways to get documents into Lokyni: let it index folders you already have, or add files to the default workspace's `data/workspaces/default/documents` directory.
 
 - **Point it at existing folders** — the fastest way to a useful knowledge base. Tell Lokyni about folders you already keep documents in (`~/Documents`, a project directory, a synced folder) and it indexes them **in place** — nothing is moved or copied, the originals stay put, and changes are picked up automatically. See [Indexing Folders Outside Lokyni](#indexing-folders-outside-lokyni) below.
-- **Through the web interface** — use the upload panel to drag and drop or select files. Uploaded files are saved into `data/documents` and indexed automatically.
-- **Directly on disk** — copy files into `data/documents` yourself. Lokyni watches the folder and picks up changes automatically (see [Real-Time Indexing](#real-time-indexing)).
+- **Through the web interface** — use the upload panel to drag and drop or select files. Uploaded files are saved into `data/workspaces/default/documents` and indexed automatically.
+- **Directly on disk** — copy files into `data/workspaces/default/documents` yourself. Lokyni watches the folder and picks up changes automatically (see [Real-Time Indexing](#real-time-indexing)).
 - **With the browser clipper** — from **Settings → Browser clipper**, create a clipper bookmarklet and drag it to your bookmarks bar. Click it on any page — including pages you're logged into — to save that page into Lokyni. It reads the page your browser has already loaded, so it works behind logins without sharing your credentials. (Creating a clipper makes a dedicated `write`-scoped API key; the bookmarklet is shown once, so drag it to your bookmarks before closing.)
 - **From a web page or YouTube video** — paste a URL into the "Add a web page URL" box in the document panel. A normal page is fetched and its article text is saved. Plain pages are fetched directly; a headless browser renders the page only when it needs it, and **Web page capture** in Settings can force either method. A page that returns an HTTP error is rejected, so a 404 or a login wall cannot become a cited source. A **YouTube video** link (`youtube.com/watch…`, `youtu.be/…`, a Short, or an embed) is turned into a document from its **captions** — so a talk, lecture, or tutorial becomes searchable and `#`-citable like any other source. It needs no API key, and if a video has captions disabled it says so plainly rather than saving an empty document. See [YouTube Transcripts](#youtube-transcripts).
 
@@ -1164,7 +1169,7 @@ There are two ways to get documents into Lokyni: let it index folders you alread
 
 The maximum upload size is 500 MB per file. Large documents are handled with proportionally larger passage windows so answers still have enough context.
 
-To remove a document, delete it from the web interface or remove it from `data/documents`. Its vectors are purged from the index automatically on the next update.
+To remove a document, delete it from the web interface or remove it from `data/workspaces/default/documents`. Its vectors are purged from the index automatically on the next update.
 
 ### Indexing Folders Outside Lokyni
 
@@ -1202,7 +1207,7 @@ Before a folder is added, the panel reports how many files it would index and th
 
 **Things worth knowing:**
 
-- **Deleting a file removes it from the index.** These folders are watched like `data/documents`, so if you clear your Downloads folder, those documents leave your knowledge base too. Keep anything you want permanently indexed in `data/documents`.
+- **Deleting a file removes it from the index.** These folders are watched like `data/documents`, so if you clear your Downloads folder, those documents leave your knowledge base too. Keep anything you want permanently indexed in `data/workspaces/default/documents`.
 - **macOS may block access.** Reading `~/Documents` or `~/Downloads` from a background service requires Full Disk Access. If Lokyni logs a permission warning, grant it in System Settings → Privacy & Security → Full Disk Access.
 - **The document viewer only opens indexed files.** Files from these folders can be viewed and cited like any other, but the viewer will not serve anything Lokyni hasn't indexed, even inside an allowed folder.
 - **Start narrow.** Adding a huge folder is easy and expensive to undo — the index has to be rebuilt for those files either way. Pointing at a specific subfolder usually gives better answers than pointing at an entire home directory.
@@ -1303,7 +1308,7 @@ In Settings, the Model and Embeddings model fields are dropdowns of the models a
 
 - `provider` — the **chat** backend: `"ollama"` (local, default), `"openai"` (any OpenAI-compatible API), or `"anthropic"` (Claude). This sets only where chat/generation runs; embeddings are configured separately (see `embeddingsProvider`), so you can switch the chat provider without re-embedding your documents.
 - `model` — the chat/generation model. Defaults to `llama3.2` for Ollama, `gpt-4o` for OpenAI, and `claude-sonnet-4-5` for Anthropic. Pick from the model list in Settings, which shows what your provider offers.
-- `embeddingsProvider` — the provider used to **embed** your documents, independent of the chat provider: `"ollama"` or `"openai"` (Anthropic has no embeddings, so it is chat-only). Optional — when unset it follows the chat provider if that one can embed, otherwise it falls back to Ollama. Because it is separate, you can chat with Claude or GPT while your documents stay embedded on a local, free model. To switch chat providers freely, pin embeddings to a portable open model on local Ollama — for example `bge-m3` (multilingual, strong retrieval) or `nomic-embed-text`. Your documents are then never re-embedded when you change the chat provider.
+- `embeddingsProvider` — the provider used to **embed** your documents, independent of the chat provider: `"ollama"` or `"openai"` (Anthropic has no embeddings, so it is chat-only). The default is `"local"` (the bundled embedder). It never inherits the chat provider, so search works before a language model is connected. Because it is separate, you can chat with Claude or GPT while your documents stay embedded on a local, free model. To switch chat providers freely, pin embeddings to a portable open model on local Ollama — for example `bge-m3` (multilingual, strong retrieval) or `nomic-embed-text`. Your documents are then never re-embedded when you change the chat provider.
 - `embeddingsModel` — the model used to embed document chunks and queries. Keyed to the embedding provider: the built-in local embedder uses a small multilingual model that runs on any hardware with no setup, Ollama defaults to `bge-m3` (multilingual and open/self-hostable; a lighter `nomic-embed-text` suits a memory-tight machine), and OpenAI defaults to `text-embedding-3-small`. Leave it blank to track the provider default, so a later default change reaches you. Changing it does not re-embed your existing documents: by default [`useEmbeddingBanks`](#conversational-intelligence-settings) keeps a separate vector index per embedding model, so your old documents stay searchable while new ones use the new model (set that flag to `false` to force a full rebuild on every model change instead). A note on "open/self-hostable": it means you can run the same model's weights on different hosts without being locked to one vendor — **not** that the same model name served two ways (a local quantized build vs a full-precision host, or across model-server versions) produces identical vectors. It generally does not, so Lokyni never assumes it. When you switch the provider or endpoint for the same model while the old one is still reachable, Lokyni embeds a small multilingual probe through both and measures how close their vectors are. If they match — the common case for the same model — your existing bank is reused as-is, with no new bank and no re-embed. If they differ, a new bank is opened and the old one stays searchable, just as a model change does.
 
 - `embeddingContextTokens` — the size of the embedding model's context window, in tokens. The default of `2048` is a safe size that fits the common hosted embedding models, such as `bge-m3` (which accepts far more, so 2048-token chunks fit comfortably). It sets how large a chunk may be. The built-in local embedder has a small window and embeds a longer chunk from its start, while the full chunk is still stored and served as the cited passage and the reranker recovers the rest, so recall holds. A hosted model with a smaller window than this default (many are `512` or `256`) rejects an over-long chunk outright, so lower this to match when you switch to one. Re-index applies it to existing documents.
@@ -1724,7 +1729,7 @@ The record is created on demand and is never uploaded or stored by Lokyni.
 
 ### One-Off Attachments
 
-The paperclip button attaches a file to a single question without adding it to your library or index — a "quick question about this file I don't want to keep" flow. Lokyni extracts the file's text (including OCR for scans) in memory and answers from it, then discards it. Small files are read whole. For a large file, Lokyni retrieves the passages most relevant to your question, so a question about any part of a long document finds that part, not just the beginning. It tells you when it has used excerpts rather than the whole file.
+The paperclip button attaches a file to a single question without adding it to your library or index — a "quick question about this file I don't want to keep" flow. Lokyni extracts the file's text (including OCR for scans) in memory and answers from it, then discards it. Small files are read whole. For a large file, Lokyni retrieves the passages most relevant to your question, so a question about any part of a long document finds that part, not just the beginning. It tells you when it has used excerpts rather than the whole file. Attachments are capped at 25 MB; larger files should be added to the workspace instead.
 
 ### Meta-Conversational Turns
 
@@ -1738,7 +1743,7 @@ Questions about the conversation itself are answered instantly from memory, with
 
 Every answer is traceable to its exact source, at three levels of detail.
 
-A single **Sources (N)** row below each answer identifies every document it used, and the answer's actions sit in one stable strip beneath it. A short context line under the row names the document type, date, and version behind the answer, and each source tooltip repeats them. rate the answer, read it aloud, check its sources, or open **⋯ More** for Copy, Download, and "Why this answer?". Each numbered source pill links to the built-in document viewer and jumps directly to the cited passage, which is highlighted in place — so you can verify any claim against the original text in one click. When the cited pages overlap, the label also reports how many are independent — for example, **Sources (5) · 2 independent**. Pages from one publisher and syndicated copies count once. It is a corroboration hint, not a truth score. A source can also carry a neutral credibility label: **preprint** marks a preprint server or preprint DOI, and **retracted** or **concern** marks retraction or expression-of-concern language found in the source text. These labels are local, advisory, and never remove or down-rank a source.
+A single **Sources (N)** row below each answer identifies every document it used, and the answer's actions sit in one stable strip beneath it. A short context line under the row names the document type, date, and version behind the answer, and each source tooltip repeats them. You can rate the answer, read it aloud, check its sources, or open **⋯ More** for Copy, Download, and "Why this answer?". Each numbered source pill links to the built-in document viewer at the cited passage. Text files highlight it in place; for PDFs and rendered Markdown, the viewer shows the character range and points you to the reader's or browser's find function. When the cited pages overlap, the label also reports how many are independent — for example, **Sources (5) · 2 independent**. Pages from one publisher and syndicated copies count once. It is a corroboration hint, not a truth score. A source can also carry a neutral credibility label: **preprint** marks a preprint server or preprint DOI, and **retracted** or **concern** marks retraction or expression-of-concern language found in the source text. These labels are local, advisory, and never remove or down-rank a source.
 
 Hovering (or keyboard-focusing) any citation — a pill or a chip in the strip — shows a small preview card. The card names the source, shows where in the document the passage sits and how strongly it matched, and includes a snippet of the exact cited text. This lets you judge a source without leaving the conversation. On a touch device there is no hover, so tapping a citation opens the full source in the viewer instead.
 
@@ -1840,7 +1845,7 @@ Your conversation survives a page refresh or reconnect. Lokyni assigns each brow
 
 ### Real-Time Indexing
 
-Lokyni watches the `data/documents` folder and updates the index automatically when files are added, changed, or removed — no restart required. Updates are applied to a shadow copy of the index and swapped in atomically, so questions asked during an update always see a complete, consistent index. Only changed files are re-processed, and removed files have their vectors purged cleanly.
+Lokyni watches the default workspace's `data/workspaces/default/documents` folder and updates the index automatically when files are added, changed, or removed — no restart required. Updates are applied to a shadow copy of the index and swapped in atomically, so questions asked during an update always see a complete, consistent index. Only changed files are re-processed, and removed files have their vectors purged cleanly.
 
 ### Related Documents
 
@@ -1913,10 +1918,7 @@ Automations**, create a job for the active workspace that runs automatically:
   corpus stays quiet).
 
 Pick a schedule from the presets (daily, weekly, monthly, hourly) or enter any cron
-expression. Results are delivered to the in-app **Inbox** (under the **⋯ More** menu in
-the header, with an unread badge) — nothing leaves your machine. Optionally, results are also
-emailed if you configure SMTP (see [Configuration](#configuration)); email is the one
-outbound path and is purely additive. **Run now** tests a job immediately. A workspace can hold up to 50 automations, which keeps the settings file and the number of armed timers bounded.
+expression. Results are delivered to the in-app **Inbox** (under the **⋯ More** menu in the header, with an unread badge). With a local model the run stays on your machine; a hosted provider receives the question and retrieved passages. Results can also be emailed when SMTP is configured under Settings → Email (SMTP). Email is an additional outbound path only when configured. **Run now** tests a job immediately. A workspace can hold up to 50 automations, which keeps the settings file and the number of armed timers bounded.
 
 A saved question also remembers the evidence it cited last time. For each source it keeps an identity and
 a short content fingerprint, then compares the next run against that snapshot. A delivered result opens
@@ -2313,21 +2315,21 @@ Everything under `data/` is preserved across upgrades:
 - your **prompt templates** (`data/prompt-templates.json`)
 - your **scheduled automations** (in each workspace's `workspace.json`) and the automation inbox
 
-Your data lives outside the application files, so replacing those files never touches it. `--install` *moves* `data/` and `config/` into `~/.lokyni` and never overwrites them on a re-install, so your `config/config.json` (including any SMTP settings) is kept too. If the embeddings model changed, the index rebuilds automatically on first start.
+Your data lives outside the application files, so replacing those files never touches it. `--install` *moves* `data/` and `config/` into `~/.lokyni` and never overwrites them on a re-install, so your `config/config.json` (including any SMTP settings) is kept too. With embedding banks on (the default), changing the embeddings model keeps old documents searchable through their existing bank; with banks off, the single index rebuilds on first start.
 
 ## Frequently Asked Questions (FAQ)
 
 #### Is my data private?
-Yes. When you run Lokyni with a local Ollama model, your documents, your questions, and the model's answers all stay entirely on your own machine — nothing is sent to any third party. The only outbound calls are to your chosen LLM provider, and if that provider is local, there are none. Two exceptions, both opt-in or one-time: a one-time download of the reranker model from Hugging Face (after which it runs locally), and live web search, which only makes network calls when you explicitly invoke it (see below).
+Yes, with a local model. Your documents, questions, and the model's answers stay on your machine, and there are no calls to a third party. With a hosted provider such as OpenAI or Anthropic, your questions and the retrieved passages are sent to that provider. Other outbound calls are one-time downloads (the built-in embedder, reranker, OCR language data, voice models, and media decoder) and, only when you use them, live web search or URL ingestion.
 
 #### When does web search send data off my machine?
 Only when you ask it to. Clicking the 🌐 toggle for a message, or accepting an offered web search, sends that query to DuckDuckGo and fetches the resulting pages. If you never use web search, or disable it with `useWebSearch: false`, Lokyni makes no web calls at all beyond your LLM provider. The auto-suggest feature only ever *offers* — it never searches without your confirmation.
 
 #### Do I need an internet connection?
-Only if you use a remote provider (such as OpenAI). With a local Ollama model and the reranker already cached, Lokyni runs completely offline.
+Only if you use a remote provider (such as OpenAI or Anthropic). With a local Ollama model and the one-time model downloads already cached, Lokyni runs completely offline.
 
 #### What file types can I use?
-Text and documents (`.txt`, `.log`, `.md`, `.pdf`, `.docx`, `.pptx`, `.epub`, `.html`, `.htm`), spreadsheets and data files (`.csv`, `.tsv`, `.xlsx`, `.xlsm`, `.json`), and images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tif`, `.tiff`). Text is extracted from documents for indexing; scanned PDFs and images are read with OCR when it's enabled. Word files saved in the older 97-2003 format are read too, even when they carry a `.docx` name.
+Text and documents (`.txt`, `.log`, `.md`, `.pdf`, `.docx`, `.pptx`, `.epub`, `.html`, `.htm`), spreadsheets and data files (`.csv`, `.tsv`, `.xlsx`, `.xlsm`, `.json`), images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tif`, `.tiff`), and audio/video when **Transcribe audio & video** is on (for example `.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`, `.mp4`, `.mov`, `.webm`, `.mkv`). Text is extracted from documents for indexing; scanned PDFs and images are read with OCR when it's enabled. Word files saved in the older 97-2003 format are read too, even when they carry a `.docx` name.
 
 #### How large can my documents be?
 Individual uploads can be up to 500 MB. Very large documents are handled with larger passage windows so answers still have enough context, though extremely large files take longer to index and search. Very long filenames are shortened to keep the stored path within Windows limits, and the extension is preserved.
@@ -3070,8 +3072,7 @@ documents" into a Lokyni ingestion source.
 ### Connectors
 
 A **connector** is a per-workspace ingestion source (stored in the workspace's
-settings). Manage them in Settings → Connectors: add one, **Sync** to pull documents
-in, **Remove** to delete it (ingested documents stay). Re-syncing refreshes the set —
+settings). Manage them in Settings → Connectors: add one, **Sync** to pull documents in, and **Remove** to choose whether to keep or delete Lokyni's ingested copies. The source itself is never changed. Re-syncing refreshes the set —
 files removed at the source are removed from the workspace, new ones are added.
 
 Lokyni has two connector families. The MCP connectors below spawn an external server.
@@ -3096,7 +3097,7 @@ On sync, Lokyni spawns the filesystem MCP server scoped to that folder, walks th
 workspace. Text-like extensions only (`.txt`, `.md`, `.csv`, `.json`, `.html`, `.yaml`,
 etc.); binaries are skipped. Dependency and build directories (`node_modules`, `.git`,
 `dist`, `venv`, and similar), plus Obsidian's `.obsidian` config folder and `.trash`,
-are skipped automatically. Everything runs locally — nothing leaves your machine.
+are skipped automatically. A local folder stays local; a remote connector contacts only the server you configure.
 
 **Obsidian vaults.** An Obsidian vault is just a folder of Markdown, so it's the same
 connector — the Type dropdown offers "Obsidian vault" as a friendlier label that points
@@ -3112,8 +3113,8 @@ Pull a GitHub repository's text files into a workspace, backed by the official
 `@modelcontextprotocol/server-github`. Point it at a repo:
 
 - **Type:** GitHub repository
-- **Owner:** the user or organization (e.g. `octocat`)
-- **Repository:** the repo name (e.g. `Hello-World`)
+- **Owner:** the user or organization (e.g. `example-org`)
+- **Repository:** the repo name (e.g. `example-repo`)
 - **Branch:** optional — defaults to the repository's default branch
 - **Token:** optional — see below
 

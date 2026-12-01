@@ -355,7 +355,7 @@ const startServer = async ({ forceRebuild = false } = {}) => {
     const { APP_NAME } = require('./lib/constants');
     // Wait a little longer than the graceful-shutdown hard cap, so a slow teardown of a previous instance
     // (up to that cap) still hands off cleanly instead of this one refusing.
-    const lock = await require('./lib/ops/instancelock').acquire(require('./lib/config').DATA_DIR, { waitMs: shutdown.HARD_TIMEOUT_MS + 4000 });
+    const lock = await require('./lib/ops/instancelock').acquire(require('./lib/config').DATA_DIR, { waitMs: shutdown.HARD_TIMEOUT_MS + 4000, cluster: require('./lib/ops/cluster').mode() === 'primary' });
     if (!lock.ok) {
       console.error(`\n✖ Another copy of ${APP_NAME} is already running against this data directory`);
       console.error(`  (process ${lock.holder && lock.holder.pid} on ${lock.holder && lock.holder.host}).`);

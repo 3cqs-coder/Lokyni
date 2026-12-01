@@ -193,9 +193,15 @@ function verifyPrereqs() {
   // The runtime that will actually be bundled: a provided universal Node, else this build's own.
   const provided = String(process.env.LOKYNI_RUNTIME_NODE || '').trim();
   let runtimeVersion = process.version;
+  let runtimeAbi = process.versions.modules;
   if (provided && fs.existsSync(provided)) {
-    try { runtimeVersion = execFileSync(provided, ['--version'], { encoding: 'utf8' }).trim(); }
-    catch (e) { throw new Error(`could not probe LOKYNI_RUNTIME_NODE (${provided}): ${e.message}`); }
+    try {
+      runtimeVersion = execFileSync(provided, ['--version'], { encoding: 'utf8' }).trim();
+      runtimeAbi = execFileSync(provided, ['-p', 'process.versions.modules'], { encoding: 'utf8' }).trim();
+    } catch (e) { throw new Error(`could not probe LOKYNI_RUNTIME_NODE (${provided}): ${e.message}`); }
+  }
+  if (provided && runtimeAbi !== process.versions.modules) {
+    throw new Error(`the runtime to be bundled has Node ABI ${runtimeAbi}, but the installed native modules were built for ABI ${process.versions.modules} — the sidecar would fail to load them. Reinstall dependencies with the provided runtime, or bundle the build Node.`);
   }
   if (!nodeVersionOk(runtimeVersion)) {
     throw new Error(`the runtime to be bundled is Node ${runtimeVersion}, but the sidecar requires >= ${MIN_NODE.join('.')} — the app would fail to start for every user. Build with a newer Node (or point LOKYNI_RUNTIME_NODE at one).`);

@@ -157,7 +157,13 @@ fn server_log(data_dir: &Path) -> Stdio {
     let path = data_dir.join("desktop.log");
     if let Ok(meta) = std::fs::metadata(&path) {
         if meta.len() > DESKTOP_LOG_MAX {
-            let _ = std::fs::rename(&path, data_dir.join("desktop.log.old"));
+            // Windows refuses rename() when the destination exists. Remove the old generation first,
+            // and if the rename still fails, truncate in place so the log can never grow unbounded.
+            let old = data_dir.join("desktop.log.old");
+            let _ = std::fs::remove_file(&old);
+            if std::fs::rename(&path, &old).is_err() {
+                let _ = std::fs::OpenOptions::new().write(true).truncate(true).open(&path);
+            }
         }
     }
     match std::fs::OpenOptions::new().create(true).append(true).open(&path) {
