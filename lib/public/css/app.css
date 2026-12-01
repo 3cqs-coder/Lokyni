@@ -205,6 +205,10 @@
    rely on a border-color change; this covers buttons and links, whose default outline
    can be hard to see on the dark theme. */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Focus scrolling stops as soon as the element's border box is visible, which can leave the 4px
+   outer ring (2px outline + 2px offset) clipped by the scroll container. scroll-margin asks every
+   engine to scroll a little further; unsupported engines simply ignore it. */
+a[href], button, input, select, textarea, summary, [tabindex] { scroll-margin: 6px; }
 
 /* Text fields recolor their border on focus and their id/class selectors can outrank the global
    rule, so give them the SAME 2px outer ring on keyboard focus. An outer outline with a small offset
@@ -444,7 +448,9 @@ body {
 .upload-item.error .ui-status { color: var(--error); }
 
 /* Document list */
-#doc-list-wrap { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+/* 4px side margins + 8px padding keep the rows at the same 12px inset as every other panel section,
+   while leaving room for the focus ring on the scroll region itself. */
+#doc-list-wrap { flex: 1; overflow-y: auto; margin: 0 4px; padding: 0 8px 12px; }
 /* On a short viewport the panel's fixed chrome (header, drop zone, filter and scope bars) can equal or
    exceed the available height. #doc-list-wrap is a flex child with its own scroll, so it shrinks to a
    sliver and the list becomes unreachable — the phone cannot select, open, or delete a document. Let the
@@ -452,7 +458,7 @@ body {
    with an independently scrolling list. */
 @media (max-height: 700px) {
   #doc-panel { overflow-y: auto; overscroll-behavior: contain; }
-  #doc-list-wrap { flex: 0 0 auto; min-height: 140px; overflow-y: visible; }
+  #doc-list-wrap { flex: 0 0 auto; min-height: 140px; overflow-y: visible; margin: 0 4px; }
   #drop-zone { padding: 10px 12px; }
   #drop-zone .dz-icon { display: none; }
 }
@@ -929,7 +935,10 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
    fallback for older engines. A modal capped at plain vh can otherwise run under the mobile toolbar. */
 .settings-box { max-width: 680px; max-height: 85vh; max-height: 85dvh; overflow: hidden; }
 /* Keep the title, save status, and action buttons in view; only the settings body scrolls. */
-#settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+/* The body is the scroll container, so it clips at its own edges regardless of the modal's outer
+   padding. Reserve ring room on BOTH sides (the filter row had only its own inset), and keep the
+   classic scrollbar outside that padding. */
+#settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 6px; }
 /* Give the settings body a defined (classic, space-taking) scrollbar instead of the platform default. This is the
    fix for the right-aligned toggle checkboxes being unclickable on Linux: GNOME/WebKitGTK uses OVERLAY scrollbars
    that float ON TOP of the content (so scrollbar-gutter alone can't help — a gutter is only reserved for a classic
@@ -1972,8 +1981,11 @@ details.settings-filtered { display: none; }
   padding: 5px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; }
 
 /* ── URL ingestion (doc panel) ── */
-#url-ingest { display: flex; gap: 6px; margin: 8px 0 2px; }
-#url-ingest input { flex: 1; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border);
+/* The row spans the panel only inside its 12px side inset (like the drop zone and filter bar), which
+   leaves room for the input's and button's 4px focus rings instead of clipping them at the panel edge.
+   min-width:0 lets the input shrink so a long placeholder can never push it under the Add button. */
+#url-ingest { display: flex; gap: 6px; margin: 8px 12px 2px; }
+#url-ingest input { flex: 1 1 auto; min-width: 0; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border);
   border-radius: 6px; background: var(--bg-elev); color: var(--text); }
 #url-ingest button { background: var(--accent-strong); color: #fff; border: none; padding: 6px 14px;
   border-radius: 6px; cursor: pointer; font-size: 13px; }

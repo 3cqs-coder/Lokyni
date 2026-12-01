@@ -137,7 +137,11 @@ jobs:
           fi
           docker exec lokyni-ci node /app/docker/healthcheck.js
           # Prove the lazy native/browser paths load inside the actual image, not just that HTTP bound.
-          docker exec lokyni-ci node -e "require('onnxruntime-node'); require('tesseract.js'); require('faiss-node'); console.log('native modules load')"
+          # Run from /app: docker exec inherits the image WORKDIR (/state), and Node resolves bare module
+          # names from the current directory, so a probe started in /state cannot see /app/node_modules.
+          # onnxruntime-node is resolved from the package that actually depends on it, so the check follows
+          # the real load path whether npm hoisted it or nested it.
+          docker exec --workdir /app lokyni-ci node -e "const { createRequire } = require('module'); const req = createRequire(require.resolve('@huggingface/transformers')); req('onnxruntime-node'); require('faiss-node'); require('tesseract.js'); console.log('native modules load')"
           docker exec lokyni-ci /usr/bin/chromium --version
           docker rm -f lokyni-ci
 
