@@ -44,9 +44,24 @@ env:
   NODE_VERSION: '24.11.1'
 
 jobs:
+  # Gate both build legs, and therefore any publish, on the unit suite. The desktop tag workflow already runs it on
+  # three OSes; this keeps the container path from being the weaker release gate.
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies from the lockfile
+        run: npm install --no-audit --no-fund
+      - name: Run the unit suite
+        run: npm run test:unit
+
   # ── Build each architecture on its OWN native runner, and on every run load it and prove it starts/serves. On a
   #    release it then also pushes each arch by digest (no tag yet); the merge job assembles the manifest. No QEMU. ──
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
